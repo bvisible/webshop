@@ -114,6 +114,10 @@ frappe.ui.form.on("Item", {
 										indicator: "green",
 										wide: true
 									});
+									//// Neoffice — the item is drawn again under the message: upstream left « Publish in Website » on
+									//// a published item, and « View Website Item » came only once the page was loaded again by hand
+									//// (a tutorial pointing at it found nothing, neoffice-maintenance#3530). The message stays on top.
+									frm.reload_doc();
 									
 									// Add event handlers for buttons
 									setTimeout(() => {
