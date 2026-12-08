@@ -2193,6 +2193,7 @@ webshop.ProductView =  class {
 		const search = new URLSearchParams(window.location.search).get('search');
 
 		// If no filters and start is 0, use clean URL
+		//// Neoffice — see the block marker above: search kept in condition
 		if (!search && !has_url_field_filters && !has_attribute_filters && !has_price_filters && start === 0) {
 			window.history.pushState('filters', '', location.pathname);
 		} else {
