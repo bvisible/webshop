@@ -388,10 +388,20 @@ webshop.ProductView =  class {
 					if (Array.isArray(values)) {
 						values.forEach(value => {
 							hasActiveFilters = true;
+							//// Neoffice — the chip says what the facet DRAWS (its `.filter-label` and the value's `.label-area`,
+							//// both translated by the template): the address holds the stored words, so a French shop read
+							//// "Size: Large" next to a facet reading "Taille : Grand" (neoffice-maintenance#3350). The boxes
+							//// are compared by their data, not by a selector built from the address.
+							const $box = $('input.attribute-filter').filter((i, el) =>
+								el.dataset.attributeName === attrName && el.dataset.attributeValue === String(value));
+							const shownName = $box.closest('.filter-block').find('.filter-label').first().text().trim()
+								|| translations[attrName] || attrName;
+							const shownValue = $box.closest('label').find('.label-area').first().text().trim()
+								|| translations[value] || value;
 							//// Neoffice — esc(): see urlParams above.
 							$badges.append(`
 								<span class="badge badge-primary active-filter-badge" data-filter-type="attribute" data-filter-name="${esc(attrName)}" data-filter-value="${esc(value)}" style="cursor: pointer;">
-									${esc(attrName)}: ${esc(value)}
+									${esc(shownName)}: ${esc(shownValue)}
 									<i class="fa fa-times ml-1"></i>
 								</span>
 							`);
@@ -2177,12 +2187,21 @@ webshop.ProductView =  class {
 		const has_attribute_filters = this.if_key_exists(this.attribute_filters);
 		const has_price_filters = this.price_range && (this.price_range.min || this.price_range.max);
 		
+		//// Neoffice — the search is not a filter of the sidebar but the page the visitor is on
+		//// (/all-products?search=…): ticking or unticking a box rebuilt the address without it, and the listing
+		//// became the whole shop (neoffice-maintenance#3352).
+		const search = new URLSearchParams(window.location.search).get('search');
+
 		// If no filters and start is 0, use clean URL
-		if (!has_url_field_filters && !has_attribute_filters && !has_price_filters && start === 0) {
+		if (!search && !has_url_field_filters && !has_attribute_filters && !has_price_filters && start === 0) {
 			window.history.pushState('filters', '', location.pathname);
 		} else {
 			// Prepare the query parameters
 			let query_params = {};
+			//// Neoffice — see `search` above.
+			if (search) {
+				query_params.search = search;
+			}
 			
 			if (start > 0) {
 				query_params.start = start;

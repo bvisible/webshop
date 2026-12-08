@@ -30,6 +30,8 @@ GROUP_WAREHOUSE, CHILD_WAREHOUSE = f"{PREFIX} Group", f"{PREFIX} Child"
 	for name in ("Some", "None", "Disabled", "Grouped", "Ordered", "Service", "Empty", "OwnCard", "Flagged", "Hidden")
 )
 PLAIN_IN, PLAIN_OUT, PLAIN_FREE = (f"{PREFIX} {name}" for name in ("PlainIn", "PlainOut", "PlainFree"))
+# a plain item whose card reads the group warehouse (the bin is in its child), and one whose stock is all reserved (#3351)
+PLAIN_GROUPED, PLAIN_RESERVED = (f"{PREFIX} {name}" for name in ("PlainGrouped", "PlainReserved"))
 
 # model: (is_stock_item of the model, warehouse, published, [(size, is_stock_item of the variant, stock, reserved, disabled)])
 # the stock of a variant is in the bin of the card's warehouse, or of its child
@@ -177,6 +179,11 @@ class TestTheStockBoxOnModels(FrappeTestCase):
 			if qty:
 				stock(code, warehouses["child"], qty)
 
+		for code, warehouse, qty, reserved in ((PLAIN_GROUPED, "group", 4, 0), (PLAIN_RESERVED, "child", 5, 5)):
+			item(code, is_stock_item=1, has_variants=0)
+			card(code, warehouses[warehouse], 1)
+			stock(code, warehouses["child"], qty, reserved)
+
 		# a test's rollback would take the class's fixtures with it (see purge)
 		frappe.db.commit()  # nosemgrep: frappe-semgrep-rules.rules.frappe-manual-commit
 
@@ -240,11 +247,18 @@ class TestTheStockBoxOnModels(FrappeTestCase):
 		self.assertIn(PLAIN_FREE, listed)
 		self.assertNotIn(PLAIN_OUT, listed)
 
+	def test_a_plain_item_is_counted_as_its_page_counts_it(self):
+		listed = self.in_stock()
+		# the stock sits under the card's group warehouse
+		self.assertIn(PLAIN_GROUPED, listed)
+		# all of it is promised to orders: the product page says out of stock
+		self.assertNotIn(PLAIN_RESERVED, listed)
+
 	def test_without_the_box_every_published_card_is_listed(self):
 		listed = self.listing()
 		expected = {
 			SOME, NONE, DISABLED, GROUPED, ORDERED, SERVICE, EMPTY, OWN_CARD, FLAGGED,
-			self.own_card_variant, PLAIN_IN, PLAIN_OUT, PLAIN_FREE,
+			self.own_card_variant, PLAIN_IN, PLAIN_OUT, PLAIN_FREE, PLAIN_GROUPED, PLAIN_RESERVED,
 		}  # fmt: skip
 		self.assertEqual(listed, expected)
 

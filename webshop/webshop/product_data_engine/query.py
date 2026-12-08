@@ -1143,7 +1143,7 @@ class ProductQuery:
 		# //// stock of the card's own item for every card; a model's own item never holds stock (a bin belongs to a variant) and
 		# //// a shop that lists models lost every one of them the moment the box was ticked, whatever its variants held. The
 		# //// condition is the size facet's (model_attributes.VARIANT_IN_STOCK), not a copy of it.
-		from webshop.webshop.product_data_engine.model_attributes import MODEL_IN_STOCK
+		from webshop.webshop.product_data_engine.model_attributes import MODEL_IN_STOCK, PLAIN_ITEM_HOLDS
 
 		# Get all item codes that are in stock
 		# This includes checking actual stock and also non-stock items
@@ -1152,7 +1152,6 @@ class ProductQuery:
 			SELECT DISTINCT wi.item_code
 			FROM `tabWebsite Item` wi
 			LEFT JOIN `tabItem` i ON wi.item_code = i.item_code
-			LEFT JOIN `tabBin` b ON wi.item_code = b.item_code AND b.warehouse = wi.website_warehouse
 			WHERE wi.published = 1
 			-- //// Neoffice — second-hand (2026-09-14): a sold used unit is out of every listing
 			AND wi.sold = 0
@@ -1161,8 +1160,10 @@ class ProductQuery:
 				(IFNULL(i.has_variants, 0) = 1 AND {MODEL_IN_STOCK})
 				-- Non-stock items are always "in stock"
 				OR (IFNULL(i.has_variants, 0) = 0 AND i.is_stock_item = 0)
-				-- //// Neoffice — Stock items with actual stock: a plain item reads its own bin, a model its variants (above)
-				OR (IFNULL(i.has_variants, 0) = 0 AND i.is_stock_item = 1 AND b.actual_qty > 0)
+				-- //// Neoffice — Stock items with actual stock: a plain item reads its own bin, a model its variants (above).
+				-- //// Upstream read actual_qty of the card's warehouse alone: a group warehouse held nothing and a fully
+				-- //// reserved item stayed listed (neoffice-maintenance#3351).
+				OR (IFNULL(i.has_variants, 0) = 0 AND i.is_stock_item = 1 AND {PLAIN_ITEM_HOLDS})
 				-- Items on backorder
 				OR wi.on_backorder = 1
 			)

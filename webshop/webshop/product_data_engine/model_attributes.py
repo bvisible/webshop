@@ -45,25 +45,32 @@ SHOW_ONLY_IN_STOCK = "neo_show_only_in_stock"
 # a correlated NOT EXISTS read the whole table for each variant; a null in the list would make every NOT IN unknown)
 NO_CARD_OF_ITS_OWN = "v.name NOT IN (SELECT item_code FROM `tabWebsite Item` WHERE item_code IS NOT NULL)"
 
-# a variant `v` of the card `wi` that a visitor can buy
-VARIANT_IN_STOCK = """(
-	IFNULL(v.is_stock_item, 0) = 0
-	OR IFNULL(wi.on_backorder, 0) = 1
-	OR IFNULL(wi.website_warehouse, '') = ''
-	OR EXISTS (
-		SELECT 1 FROM `tabBin` b
-		WHERE b.item_code = v.name
-		AND b.actual_qty - b.reserved_qty > 0
-		AND (
-			b.warehouse = wi.website_warehouse
-			OR b.warehouse IN (
-				SELECT w.name FROM `tabWarehouse` w
-				INNER JOIN `tabWarehouse` root ON root.name = wi.website_warehouse
-				WHERE w.lft > root.lft AND w.rgt < root.rgt
-			)
+# what is left to sell of `{item}` in the warehouse of the card `wi`, or under it when it is a group: reserved quantities
+# are promised to orders. One condition for a variant and for a plain item (neoffice-maintenance#3351).
+_BIN_HOLDS = """EXISTS (
+	SELECT 1 FROM `tabBin` b
+	WHERE b.item_code = {item}
+	AND b.actual_qty - b.reserved_qty > 0
+	AND (
+		b.warehouse = wi.website_warehouse
+		OR b.warehouse IN (
+			SELECT w.name FROM `tabWarehouse` w
+			INNER JOIN `tabWarehouse` root ON root.name = wi.website_warehouse
+			WHERE w.lft > root.lft AND w.rgt < root.rgt
 		)
 	)
 )"""
+
+# a variant `v` of the card `wi` that a visitor can buy
+VARIANT_IN_STOCK = f"""(
+	IFNULL(v.is_stock_item, 0) = 0
+	OR IFNULL(wi.on_backorder, 0) = 1
+	OR IFNULL(wi.website_warehouse, '') = ''
+	OR {_BIN_HOLDS.format(item="v.name")}
+)"""
+
+# the stock of the card `wi` of a plain item (no variants), counted as the product page counts it
+PLAIN_ITEM_HOLDS = _BIN_HOLDS.format(item="wi.item_code")
 
 # the card `wi` of a model, told by its variants: one live variant of it can be bought. A model's own item holds no stock
 # (a bin belongs to a variant), so asking its own bin took the model off a list that shows only what is in stock whatever its
