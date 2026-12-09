@@ -784,6 +784,20 @@ frappe.ready(function() {
                         return;
                     }
 
+                    //// Neoffice — a phone number the phone field refuses ("incomplete", "too many digits")
+                    //// stops the step, as an empty one does above. Upstream only asked whether the page's
+                    //// input held something, and the field hands that input whatever was typed, so a wrong
+                    //// number went on to the confirmation and was saved. The field says why under itself
+                    //// (setCustomValidity, neoffice_theme phone_field_site.js); the first refused one takes
+                    //// the focus. Fields in a hidden block (shipping address not asked for) are not asked.
+                    const refusedPhone = Array.from(document.querySelectorAll('#address-form input[type="tel"]'))
+                        .find((el) => el.validity.customError && el.getClientRects().length);
+                    if (refusedPhone) {
+                        refusedPhone.focus();
+                        refusedPhone.reportValidity();
+                        return;
+                    }
+
                     // If "Ship to different address" is checked, validate shipping address
                     if ($('#ship_to_different').is(':checked')) {
                         const shippingFields = {
