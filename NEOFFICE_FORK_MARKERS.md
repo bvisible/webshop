@@ -34,6 +34,33 @@ base when reading history.
 
 ---
 
+## Deviation from upstream `version-15` (`a355cdad44`), measured on 2026-12-12, and the condition to remove each part
+
+Measured with `git diff a355cdad44 origin/version-15`, leaving out lock files, translations (`.po`, `.pot`, `.mo`) and the build:
+
+| | Files | Lines |
+|---|---|---|
+| Added by us, no upstream equivalent | 659 | +114 118 |
+| Upstream-owned files we changed | 94 | +22 771 / −2 797 (93 files, +22 413 / −2 439 without whitespace; `webshop/web_template/hero_slider/hero_slider.json` differs by whitespace only) |
+| Upstream files we removed (`redisearch_utils.py`, #223) | 1 | −256 |
+
+Markers: 3 889 → 3 908 across the merge (626 files before and after). **What the merge removed on our side because upstream carries it**: the
+"taken" and "backport" markers of the picks of 2026-12-11 (5 → 4, in 3 → 2 files), the tab indentation of `payment_request.py` and
+`validate_duplicate_website_item.py`, the `get_parent_item_groups` divergence (#379), the `item.py` `on_update` pair, the test lines of 2026-12-11;
+upstream's `system_permissions()` (#405) is not carried either, because every place it wraps is already covered by `shop_rights()`.
+
+**The parts we keep, and when each one goes:**
+
+| Part kept | Where | Condition to remove it |
+|---|---|---|
+| `shop_rights()` / `save_as_shop` (#277): the cart runs as the shop, the customer stays the owner of the quotation | `webshop/webshop/shopping_cart/cart.py` | upstream's cart keeps the customer as owner of the quotation without a wrapper, or its permission model changes at Frappe 16 |
+| `cart.tax_builder()` (ERPNext's `TaxService` when it exists) | `webshop/webshop/shopping_cart/cart.py` | upstream builds the cart's taxes through ERPNext's `TaxService` itself |
+| Our stock SQL (reserved quantities, POS invoices not yet consolidated, expired batches) | `webshop/webshop/utils/product.py` | upstream's stock read counts those three |
+| The product tile rendered by the server, the notes block, `window.product_translations` (a site page has no `__()` catalogue) | `webshop/templates`, `webshop/public/js` | upstream renders its tile on the server, or a site page gets a catalogue |
+| RediSearch removed (#223): take OURS at each merge, see "RediSearch removed" below | `webshop/redisearch_utils.py` and its callers | upstream drops RediSearch, or we run it |
+| `webshop_settings.json` byte for byte (our fields) | `webshop/webshop/doctype/webshop_settings/` | upstream's JSON carries our fields; each field is listed in the DocType section above |
+| Payment on invoice and `Webshopsi Settings` | `webshop/` (no upstream equivalent) | not removable: ours end to end |
+
 ## webshop
 
 ### DocType / Web Form / Workspace JSON — files we ADD
