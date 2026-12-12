@@ -270,6 +270,7 @@ frappe.ready(function() {
 		}
 		zoomThumbs.forEach((t, i) => t.classList.toggle('active', i === zoomIndex));
 	}
+	// //// Neoffice — the lightbox opens on a photo or on a video entry (2026-09-13)
 	function openZoom(index) {
 		if (!zoom) return;
 		showZoom(index);

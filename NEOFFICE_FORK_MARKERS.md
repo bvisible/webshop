@@ -16,17 +16,21 @@ divergences no marker can sit on.
 |---|---|
 | our branch | `bvisible/webshop` `version-15` |
 | divergence base | `1a5239d4482800b8fe1cb7d88c4ea0d9e837a03e` — tip of **`frappe/webshop` `develop`** (2026-06-05, "fix: bad import caused due to erpnext refactor (#362)"), fully contained in our branch |
-| our commits since | ~494 |
+| our commits since | ~495, plus the merge of 2026-12-12 |
 | upstream reviewed through | `a1b22e1aac` — tip of `frappe/webshop` `develop` on 2026-09-15, sorted on 2026-10-25 (neoffice-maintenance#1868): 22 commits, **none merged as a block** |
-| upstream read again | 2026-12-11, against upstream's `version-15` line (16 commits not in ours, last `a355cdad44`) and `develop` (25 commits, tip `9cc012c0f9`, which asks Frappe 17 / Python 3.14 since 2026-09-15 and so cannot be merged on our Frappe 15): a **targeted pick** of the portable-SQL commit, no merge |
-| taken from it | the idea of `a1b22e1aac` (reset `local.user_perms` when the shop's rights end, in `shop_rights.py`) and of `b2b697361d` (`TaxService`, behind `cart.tax_builder()` so it holds on an erpnext that has none); on 2026-12-11, from upstream's `version-15` line, the `db.sql` → query-layer conversion of `bc423688be` (backport `aabd149727`, #379) for `get_parent_item_groups` in `item_group.py` and for three test lines (`test_webshop_settings.py`, `test_website_item.py`, `test_shopping_cart.py`), each marked |
-| not taken | `a1b22e1aac`/`80588995e0` as written (our `shop_rights`/`save_as_shop`, #277, already run the cart as the shop and keep the customer as owner); `bc423688be` for `product.py` (our stock query is our own SQL: reserved quantities, POS invoices not yet consolidated, expired batches; we run MariaDB only), nor its other files; the shopping-cart rights commit of upstream's `version-15` line (`a355cdad44`, backport #405: a `system_permissions()` wrapper) as written: `shop_rights()` / `save_as_shop` (#277) already cover every site it wraps, and more; the macros translation commit (`d3c498a6c8`, #163: our rating block is rebuilt and our category card already goes through `_()`); the redisearch docs link (`7389a70ce7`: `webshop_settings.json` holds another session's uncommitted change on 2026-12-11, to take once it is committed); the `ruff`/pre-commit/CI/dependency commits (73 files of style, conflicts with all our divergence); the test and translation-quote tweaks (ours already say the same) |
+| upstream merged | 2026-12-12, **whole**: upstream's `version-15` line of `frappe/webshop`, tip `a355cdad44` (2026-09-15; 40 commits since the old merge-base `6fc2573eb8`), merged as a block (59 files in conflict, 41 with a real change). It replaces the targeted picks of 2026-12-11. Why this line and not `develop`: it asks Frappe 15 / ERPNext 15 (`requires-python >=3.10`, `required_apps = ["payments", "erpnext"]`), while `develop` asks Frappe 17 / Python 3.14 since #382 (2026-09-15). |
+| kept ours at the merge | everything that makes the shop ours: `shop_rights()` / `save_as_shop` (#277, the cart runs as the shop and the customer stays the owner of the quotation: upstream's `system_permissions()` wrapper, backport #405, is **not** taken: every site it wraps is covered, and `cart.py` has no such function), `cart.tax_builder()` (upstream's `TaxService` when the erpnext has one), our stock SQL in `utils/product.py` (reserved quantities, POS invoices not yet consolidated, expired batches; no `Coalesce`), the server-rendered product tile (the 160-line JS template is gone from `grid.js` / `list.js`), our rating block in `macros.html`, `window.product_translations` in `views.js` (a site page has no `__()` catalogue), RediSearch removed (#223), `webshop_settings.json` (byte for byte: upstream adds nothing it does not already carry from `develop` `5c37696b29`), `patches.txt`. Upstream's prettier / ruff pass of 2026-09-15 ("style: run pre-commit") is **not** reformatted into our files where we hold the old form: about 45 hunks keep the old quotes / commas / `.5rem` (`develop` form), so a later merge that touches their neighbourhood will conflict on formatting alone: a one-time mechanical reformat to upstream's style, outside any merge, would end it (Jérémy's call). |
+| taken from upstream's `version-15` | the rest, as written: the tab indentation of `payment_request.py` and `validate_duplicate_website_item.py`, `item.py` (`invalidate_cache_for_item` then one `super().on_update()`), `get_parent_item_groups` in `item_group.py` (no divergence left, the #379 marker is gone), the three test lines of 2026-12-11 and the `has_variants` / `Tax Rule` lines of `test_website_item.py`, `test_shopping_cart.py` and `test_product_data_engine.py` (identical to upstream, so unmarked), `before_tests = "webshop.setup.utils.before_tests"` (empties the default customer group: to be replayed on a clone), `_(card.content)` and `_('Search {0}').format(...)` in `macros.html` (the string is in `locale/fr.po`), the CI action versions (`checkout@v7`, `setup-python@v7`, `setup-node@v7`, `cache@v6`), `.backportrc.json` ignore line. |
+| **not in `version-15`, to take when we pass to Frappe 16** | the commits only `develop` carries (Frappe 17 / Python 3.14): `16544554b0` #416 payment gateway and account picked in the webshop settings (patch `split_payment_gateway_account_setting`, `cart.py`, `order.js`, the settings JSON / JS); `d68909feaf` #421 removal of the unused Whoosh search (`webshop/legacy_search.py`, which we still ship, and the test that lists it); `cbb674f897` #382 + `433ec59148` #377 project configuration and dependencies (Python 3.14, Frappe 17, pre-commit); `9cc012c0f9` #425 server tests on the pilot. `ea518c2f75` #170 (translation of `address_picker_card.html`) only changes the quotes: the string is already translated. Also `a1b22e1aac`, `80588995e0` and `b2b697361d` exist as backports in `version-15` (they are the `a355cdad44` line above): nothing to take. |
 
 Careful: the branch is called `version-15` but its content is upstream
-**`develop`**, plus upstream's `version-15` backport line (whose last commit here
-is `6fc2573eb8`, 2025-02-19), plus our work. `git merge-base origin/version-15
-upstream/version-15` therefore answers `6fc2573eb8` — 2025-02-19, sixteen months
-before the real divergence point. Use the `develop` tip above.
+**`develop`** (up to the tip above), plus upstream's `version-15` line merged whole on
+2026-12-12 (`a355cdad44`), plus our work. Before that merge `git merge-base origin/version-15
+upstream/version-15` answered `6fc2573eb8` (2025-02-19), sixteen months before the real
+divergence point; it now answers `a355cdad44`. The **CI measures an upstream merge from its
+upstream side**: every hunk that differs from both `a355cdad44` and the `develop` tip above
+must carry a marker (or sit in this manifest). Use the `develop` tip above as the divergence
+base when reading history.
 
 ---
 
@@ -88,6 +92,7 @@ Custom Fields if we ever want to shrink the divergence.
 - `field_order` re-shuffled accordingly.
 
 **`webshop/webshop/doctype/webshop_settings/webshop_settings.json`** (31 commits)
+- The merge of upstream's `version-15` (2026-12-12) changes nothing here: its additions (`allow_non_website_items_in_cart_quotation`, `row_format` and the `field_order` entry) already came from `develop` `5c37696b29`; its RediSearch help link (`7389a70ce7`) edits `redisearch_warning`, a field we removed (#223).
 - **Structure**: the single was re-cut into five tabs — `tab_general`,
   `tab_filters`, `tab_cart`, `tab_features`, `tab_emails` (+ `tab_advanced`) —
   because it had become one unreadable column (`2363401845`, 2025-12-15).
@@ -150,7 +155,7 @@ page and has no tile registry.
 
 ### Bundle entry point
 
-`webshop/public/web.bundle.js` — **modified**, +3 lines. It is a bench bundle
+`webshop/public/web.bundle.js` — **modified**, +4 imports of ours (`auth_dialog`, `cross_sell`, `opening_hours`, `assistant`), without the `;` and the double quotes of upstream's prettier pass of 2026-09-15; the `import "./js/init";` line is upstream's. It is a bench bundle
 manifest (a list of `import` lines), which the marker checker treats as a built
 asset; a comment in it would be flagged as non-comment. We add the imports of
 `auth_dialog.js`, the no-jQuery search and the cross-sell script
@@ -198,8 +203,8 @@ is recognised for what it is.
   `webshop/webshop/shopping_cart/cart.py`,
   `webshop/webshop/doctype/website_item/website_item_list.js`,
   `webshop/www/shop-by-category/index.js`, and the three DocType JSONs above.
-- **Tabs for spaces**: parts of `webshop/hooks.py` were re-indented from four
-  spaces to tabs. The marker in the file says so; take OUR side on those hunks.
+- **Tabs**: since upstream's `ebc1b8347c` its `version-15` line is in tabs too; `webshop/hooks.py`, `payment_request.py` and `validate_duplicate_website_item.py` follow it. No divergence left on that point.
+- **Old form kept (no marker possible)**: our hunks keep the pre-prettier form (single quotes, no trailing comma, `.5rem`, upper-case hex) in `public/scss/webshop_cart.scss`, `public/js/product_ui/views.js`, `templates/generators/item/item_inquiry.js`, `templates/pages/cart.js`, `templates/pages/order.js`, `public/js/shopping_cart.js`, `www/all-products/index.js` and `templates/generators/item/item_configure.js`; the rest of each file is upstream's new form.
 
 ---
 
@@ -349,7 +354,7 @@ Why: the module was disabled in 2025-12-15 and **no fleet bench carried an index
 2026-09-05 with `MODULE LIST` + `FT._LIST` on every active instance (15 dedicated benches hold only
 `helpdesk_idx`, the 4 Lite tenants have no module at all).
 
-**Upstream `frappe/webshop develop` still ships RediSearch**, so all these files conflict at the next
+**Upstream `frappe/webshop` still ships RediSearch** (`develop` and `version-15` both; merged on 2026-12-12 with `redisearch_utils.py` deleted again), so all these files conflict at the next
 merge. Resolve them in favour of OURS: the feature is gone on purpose, not lost. The only survivor is
 the `from_redisearch: False` key in the `product_search` payload, kept for the response contract.
 

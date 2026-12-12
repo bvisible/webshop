@@ -1,4 +1,4 @@
-import './js/init'
+import "./js/init";
 
 import './js/auth_dialog'
 import './js/customer_reviews'

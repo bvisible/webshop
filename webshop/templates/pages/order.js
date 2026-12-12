@@ -17,17 +17,19 @@ frappe.ready(() => {
 		const callback = async (r) => {
 			if (!r) return;
 
-			var message = ""
+			var message = "";
 			let loyalty_amount = flt(r.message * loyalty_points);
 
 			if (doc_info.grand_total && doc_info.grand_total < loyalty_amount) {
-				let redeemable_amount = parseInt(doc_info.grand_total/r.message);
-				message = "You can only redeem max " + redeemable_amount + " points in this order.";
+				let redeemable_amount = parseInt(doc_info.grand_total / r.message);
+				message =
+					"You can only redeem max " + redeemable_amount + " points in this order.";
 				frappe.msgprint(__(message));
 				return;
 			}
 
-			message = loyalty_points + " Loyalty Points of amount "+ loyalty_amount + " is applied."
+			message =
+				loyalty_points + " Loyalty Points of amount " + loyalty_amount + " is applied.";
 			loyalty_points_status.innerHTML = message;
 			frappe.msgprint(__(message));
 
@@ -37,7 +39,7 @@ frappe.ready(() => {
 				submit_doc: 1,
 				order_type: "Shopping Cart",
 				loyalty_points,
-			}
+			};
 
 			//// Neoffice — from the server, in the page: a portal account has no right on Webshop Settings any more
 			//// (webshop_settings.json), where any account read the shop's whole configuration.
@@ -80,4 +82,4 @@ frappe.ready(() => {
 			callback,
 		});
 	}
-})
+});

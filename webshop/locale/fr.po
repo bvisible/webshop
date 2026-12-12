@@ -5556,6 +5556,11 @@ msgstr "Planifié"
 msgid "Search"
 msgstr "Rechercher"
 
+#: webshop/templates/includes/macros.html:394
+#: webshop/templates/includes/macros.html:536
+msgid "Search {0}"
+msgstr "Rechercher dans {0}"
+
 #: webshop/templates/pages/product_search.html:22
 msgid "Search Results"
 msgstr "Résultats de recherche"

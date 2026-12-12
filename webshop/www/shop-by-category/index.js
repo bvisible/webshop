@@ -161,7 +161,7 @@ $(() => {
 			// Tab "Item Group" (default)
 			newUrl.searchParams.delete('tab');
 		}
-		
+		//// Neoffice — the open tab stays in the URL (?tab=brand): a reload or a shared link lands on the same tab
 		// Update URL without reloading the page
 		window.history.pushState({}, '', newUrl);
 	});

@@ -1,6 +1,5 @@
 import click
 import frappe
-
 from frappe import _
 from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
 
@@ -179,7 +178,7 @@ def add_custom_fields():
 				"options": "Website Attribute",
 				"insert_after": "filter_fields",
 			},
-		]
+		],
 	}
 
 	frappe.make_property_setter(
@@ -189,12 +188,13 @@ def add_custom_fields():
 			"fieldname": "allow_guest_to_view",
 			"property": "allow_guest_to_view",
 			"value": 1,
-			"property_type": "Check"
+			"property_type": "Check",
 		},
 		is_system_generated=True,
 	)
 
 	return create_custom_fields(custom_fields)
+
 
 def navbar_add_products_link():
 	website_settings = frappe.get_doc("Website Settings")
@@ -360,5 +360,3 @@ def run_patches():
 
 	finally:
 		frappe.flags.in_patch = False
-
-

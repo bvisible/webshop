@@ -382,6 +382,7 @@
 			<span class="webshop-buybar__price">{{ webshop_fmt_money(product_info.price.get("price_list_rate", 0) * product_info.price.get("conversion_factor", 1), currency=product_info.price.get("currency")) }}</span>
 		{% endif %}
 	</div>
+	{# //// Neoffice — this button forwards the click to the product page's own button (see above) #}
 	<button type="button" class="btn btn-primary webshop-buybar__btn">
 		{{ _("Add to Cart") if cart_settings.enable_checkout else _("Add to Quote") }}
 	</button>

@@ -8,8 +8,8 @@ from frappe.utils import cint, cstr
 # //// Neoffice — removed the Query import and the redisearch_utils import (1f1e3a5204
 # //// "chore: remove RediSearch — no fleet bench carries an index any more"): the module
 # //// was disabled since 2025-12-15 and no fleet bench still carries an index.
-from webshop.webshop.shopping_cart.product_info import set_product_info_for_website
 from webshop.webshop.doctype.override_doctype.item_group import get_item_for_list_in_html
+from webshop.webshop.shopping_cart.product_info import set_product_info_for_website
 # //// Neoffice — see MAX_PAGE_LENGTH.
 from webshop.webshop.doctype.website_item.website_item import catalogue_is_closed
 from webshop.webshop.utils import throttle

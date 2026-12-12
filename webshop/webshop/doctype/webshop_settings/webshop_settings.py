@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2021, Frappe Technologies Pvt. Ltd. and contributors
 # For license information, please see license.txt
 
@@ -68,6 +67,7 @@ class WebshopSettings(Document):
 			"Webshop Settings", "enable_gift_cards"
 		)
 
+		# //// Neoffice — the loyalty switch is remembered the same way; upstream's `after_save`, which rebuilt the RediSearch indexes, is gone (#223)
 		# Save current state of enable_loyalty_points for comparison
 		self.enable_loyalty_points_pre_save = frappe.db.get_single_value(
 			"Webshop Settings", "enable_loyalty_points"
@@ -426,6 +426,7 @@ class WebshopSettings(Document):
 		if old_template and old_template != self.gift_card_template:
 			frappe.db.set_value("Website Item", old_template, "is_gift_card", 0)
 
+		# //// Neoffice — upstream's search-index rebuild that stood here left with RediSearch (#223)
 		if self.gift_card_template:
 			frappe.db.set_value("Website Item", self.gift_card_template, "is_gift_card", 1)
 
@@ -533,6 +534,7 @@ def public_settings(settings) -> dict:
     return {key: settings.get(key) for key in PUBLIC_SETTINGS}
 
 
+# //// Neoffice — added: tells the HTTP call of a whitelisted method from a Python caller inside another request (the checkout page and public_settings use it)
 def called_over_http(method: str) -> bool:
     """Whether the request being served IS the HTTP call of `method` (/api/method/, the old
     ?cmd=, /api/v2/method/), not a Python caller inside another request."""

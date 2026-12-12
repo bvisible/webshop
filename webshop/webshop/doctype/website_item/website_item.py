@@ -1,14 +1,10 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2022, Frappe Technologies Pvt. Ltd. and contributors
 # For license information, please see license.txt
 
 import json
-from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from erpnext.stock.doctype.item.item import Item
 
 import frappe
+from erpnext.utilities.product import get_price
 from frappe import _
 # //// Neoffice — Document, for the annotation of make_website_item (see there).
 from frappe.model.document import Document
@@ -17,19 +13,16 @@ from frappe.website.doctype.website_slideshow.website_slideshow import get_slide
 from frappe.website.website_generator import WebsiteGenerator
 
 from webshop.webshop.doctype.item_review.item_review import get_item_reviews
+from webshop.webshop.doctype.override_doctype.item_group import (
+	get_parent_item_groups,
+	invalidate_cache_for,
+)
 # //// Neoffice — removed the redisearch_utils import (1f1e3a5204 "chore: remove
 # //// RediSearch — no fleet bench carries an index any more"): no fleet bench still
 # //// carries an index, and the three call sites below are gone with it.
-from webshop.webshop.shopping_cart.cart import _set_price_list
-from webshop.webshop.doctype.override_doctype.item_group import (
-    get_parent_item_groups,
-    invalidate_cache_for,
-)
-from erpnext.stock.doctype.item.item import Item
-from erpnext.utilities.product import get_price
-from webshop.webshop.shopping_cart.cart import get_party
+from webshop.webshop.shopping_cart.cart import _set_price_list, get_party
 from webshop.webshop.variant_selector.item_variants_cache import (
-    ItemVariantsCacheManager,
+	ItemVariantsCacheManager,
 )
 
 
@@ -50,10 +43,10 @@ class WebsiteItem(WebsiteGenerator):
 			self.name = make_autoname(naming_series, doc=self)
 
 	def onload(self):
-		super(WebsiteItem, self).onload()
+		super().onload()
 
 	def validate(self):
-		super(WebsiteItem, self).validate()
+		super().validate()
 
 		if not self.item_code:
 			frappe.throw(_("Item Code is required"), title=_("Mandatory"))
@@ -93,26 +86,19 @@ class WebsiteItem(WebsiteGenerator):
 		self.update_template_item()
 
 	def on_trash(self):
-		super(WebsiteItem, self).on_trash()
+		super().on_trash()
 		# //// Neoffice — removed delete_item_from_index (1f1e3a5204 "chore: remove
 		# //// RediSearch — no fleet bench carries an index any more").
 		self.publish_unpublish_desk_item(publish=False)
 
 	def validate_duplicate_website_item(self):
-		existing_web_item = frappe.db.exists(
-			"Website Item", {"item_code": self.item_code}
-		)
+		existing_web_item = frappe.db.exists("Website Item", {"item_code": self.item_code})
 		if existing_web_item and existing_web_item != self.name:
-			message = _("Website Item already exists against Item {0}").format(
-				frappe.bold(self.item_code)
-			)
+			message = _("Website Item already exists against Item {0}").format(frappe.bold(self.item_code))
 			frappe.throw(message, title=_("Already Published"))
 
 	def publish_unpublish_desk_item(self, publish=True):
-		if (
-			frappe.db.get_value("Item", self.item_code, "published_in_website")
-			and publish
-		):
+		if frappe.db.get_value("Item", self.item_code, "published_in_website") and publish:
 			return  # if already published don't publish again
 		frappe.db.set_value("Item", self.item_code, "published_in_website", publish)
 
@@ -122,11 +108,7 @@ class WebsiteItem(WebsiteGenerator):
 			return (
 				cstr(frappe.db.get_value("Item Group", self.item_group, "route"))
 				+ "/"
-				+ self.scrub(
-					(self.item_name if self.item_name else self.item_code)
-					+ "-"
-					+ random_string(5)
-				)
+				+ self.scrub((self.item_name if self.item_name else self.item_code) + "-" + random_string(5))
 			)
 
 	def update_template_item(self):
@@ -262,6 +244,7 @@ class WebsiteItem(WebsiteGenerator):
 					)
 				self.website_image = None
 
+			# //// Neoffice — HTTP and SSL errors share the one except above; upstream's separate SSLError branch is gone
 			# If no file is found or an error occurred, create a new file
 			if self.website_image and not file_doc:
 				try:
@@ -788,9 +771,7 @@ class WebsiteItem(WebsiteGenerator):
 			)
 
 			# make an attribute-value map for easier access in templates
-			variant.attribute_map = frappe._dict(
-				{attr.attribute: attr.value for attr in variant.attributes}
-			)
+			variant.attribute_map = frappe._dict({attr.attribute: attr.value for attr in variant.attributes})
 
 			for attr in variant.attributes:
 				values = attribute_values_available.setdefault(attr.attribute, [])
@@ -804,12 +785,8 @@ class WebsiteItem(WebsiteGenerator):
 		for attr in attributes:
 			values = context.attribute_values.setdefault(attr.attribute, [])
 
-			if cint(
-				frappe.db.get_value("Item Attribute", attr.attribute, "numeric_values")
-			):
-				for val in sorted(
-					attribute_values_available.get(attr.attribute, []), key=flt
-				):
+			if cint(frappe.db.get_value("Item Attribute", attr.attribute, "numeric_values")):
+				for val in sorted(attribute_values_available.get(attr.attribute, []), key=flt):
 					values.append(val)
 			else:
 				# get list of values defined (for sequence)
@@ -819,10 +796,7 @@ class WebsiteItem(WebsiteGenerator):
 					filters={"parent": attr.attribute},
 					order_by="idx asc",
 				):
-
-					if attr_value.attribute_value in attribute_values_available.get(
-						attr.attribute, []
-					):
+					if attr_value.attribute_value in attribute_values_available.get(attr.attribute, []):
 						values.append(attr_value.attribute_value)
 
 	def set_metatags(self, context):
@@ -858,9 +832,7 @@ class WebsiteItem(WebsiteGenerator):
 			get_product_info_for_website,
 		)
 
-		context.shopping_cart = get_product_info_for_website(
-			self.item_code, skip_quotation_creation=True
-		)
+		context.shopping_cart = get_product_info_for_website(self.item_code, skip_quotation_creation=True)
 
 	@frappe.whitelist()
 	def copy_specification_from_item_group(self):
@@ -1005,9 +977,7 @@ def invalidate_item_variants_cache_for_website(doc):
 
 	if doc.has_variants and is_web_item:
 		item_code = doc.item_code
-	elif doc.variant_of and frappe.db.get_value(
-		"Item", doc.variant_of, "published_in_website"
-	):
+	elif doc.variant_of and frappe.db.get_value("Item", doc.variant_of, "published_in_website"):
 		item_code = doc.variant_of
 
 	if not item_code:
@@ -1028,11 +998,7 @@ def invalidate_cache_for_web_item(doc):
 	website_item_groups = list(
 		set(
 			(doc.get("old_website_item_groups") or [])
-			+ [
-				d.item_group
-				for d in doc.get({"doctype": "Website Item Group"})
-				if d.item_group
-			]
+			+ [d.item_group for d in doc.get({"doctype": "Website Item Group"}) if d.item_group]
 		)
 	)
 
@@ -1147,9 +1113,7 @@ def make_website_item(doc: str | dict | Document, save=True):
 		website_item.update({field: doc.get(field)})
 
 	# Needed for publishing/mapping via Form UI only
-	if not frappe.flags.in_migrate and (
-		doc.get("image") and not website_item.website_image
-	):
+	if not frappe.flags.in_migrate and (doc.get("image") and not website_item.website_image):
 		website_item.website_image = doc.get("image")
 
 	# //// Neoffice — see the block above (an Item with several images).
@@ -1278,6 +1242,7 @@ def has_website_permission_for_website_item(doc, ptype, user, verbose=False):
 		return True
 
 	return False
+
 
 @frappe.whitelist()
 def has_website_permission_for_item_group(doc, ptype, user, verbose=False):

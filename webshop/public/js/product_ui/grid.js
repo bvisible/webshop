@@ -11,11 +11,13 @@ webshop.ProductGrid = class {
 		- settings: Webshop Settings
 		- products_section: Products Wrapper
 		- preference: If preference is not grid view, render but hide
+		//// Neoffice — no_render: the infinite scroll builds a throw-away instance only to ask it for an item's tile (get_item_html)
 		- no_render: If true, don't render on construction (for infinite scroll)
 	*/
 	constructor(options) {
 		Object.assign(this, options);
 
+		//// Neoffice — see no_render above.
 		if (this.no_render) {
 			return; // Don't render, just create instance for get_item_html
 		}

@@ -8305,6 +8305,11 @@ msgstr ""
 msgid "Search"
 msgstr ""
 
+#: webshop/templates/includes/macros.html:394
+#: webshop/templates/includes/macros.html:536
+msgid "Search {0}"
+msgstr ""
+
 #. Label of a Section Break field in DocType 'Webshop Settings'
 #: webshop/webshop/doctype/webshop_settings/webshop_settings.json:1323
 msgid "Search Engine Notifications"

@@ -2,6 +2,7 @@
 # License: GNU General Public License v3. See license.txt
 
 import frappe
+from erpnext.utilities.product import get_price
 # //// Neoffice — added imports: _ for the "from" price prefix and fmt_money/flt for
 # //// the variant price range built below (94a06a2173, 2025-12-05 "display prices for
 # //// template items based on variant prices").
@@ -16,10 +17,8 @@ from webshop.webshop.doctype.webshop_settings.webshop_settings import (
     public_settings,
     show_quantity_in_website,
 )
-from webshop.webshop.shopping_cart.cart import _get_cart_quotation, _set_price_list
-from erpnext.utilities.product import (get_price)
-from webshop.webshop.utils.product import (get_non_stock_item_status, get_web_item_qty_in_stock)
-from webshop.webshop.shopping_cart.cart import get_party
+from webshop.webshop.shopping_cart.cart import _get_cart_quotation, _set_price_list, get_party
+from webshop.webshop.utils.product import get_non_stock_item_status, get_web_item_qty_in_stock
 
 
 # //// Neoffice — reviewed for guests (frappe's semgrep rule guest-whitelisted-method, #691 lot 5):
@@ -173,9 +172,7 @@ def product_info_for_website(item_code, skip_quotation_creation=False, with_stoc
 
 	if product_info["price"]:
 		if frappe.session.user != "Guest":
-			item = (
-				cart_quotation.get({"item_code": item_code}) if cart_quotation else None
-			)
+			item = cart_quotation.get({"item_code": item_code}) if cart_quotation else None
 			if item:
 				product_info["qty"] = item[0].qty
 
@@ -184,9 +181,9 @@ def product_info_for_website(item_code, skip_quotation_creation=False, with_stoc
 
 def set_product_info_for_website(item):
 	"""set product price uom for website"""
-	product_info = get_product_info_for_website(
-		item.item_code, skip_quotation_creation=True
-	).get("product_info")
+	product_info = get_product_info_for_website(item.item_code, skip_quotation_creation=True).get(
+		"product_info"
+	)
 
 	if product_info:
 		item.update(product_info)
@@ -194,9 +191,7 @@ def set_product_info_for_website(item):
 		item["sales_uom"] = product_info.get("sales_uom")
 		if product_info.get("price"):
 			item["price_stock_uom"] = product_info.get("price").get("formatted_price")
-			item["price_sales_uom"] = product_info.get("price").get(
-				"formatted_price_sales_uom"
-			)
+			item["price_sales_uom"] = product_info.get("price").get("formatted_price_sales_uom")
 		else:
 			item["price_stock_uom"] = ""
 			item["price_sales_uom"] = ""

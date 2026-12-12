@@ -68,7 +68,7 @@ jobs:
     
     steps:
       - name: Clone
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       
       - name: Find tests
         run: |
@@ -76,7 +76,7 @@ jobs:
           grep -rn "def test" > /dev/null
       
       - name: Setup Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           # //// Neoffice — 3.12, what our servers run: upstream's workflow says 3.10, and the frappe it clones
           # //// (version-15, since 15.128.0) asks for 3.11 at least, so the Setup step died on « No solution found
@@ -84,32 +84,32 @@ jobs:
           python-version: '3.12'
       
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 18
           check-latest: true
-      
+
       - name: Cache pip
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.cache/pip
           key: ${{ runner.os }}-pip-${{ hashFiles('**/*requirements.txt', '**/pyproject.toml', '**/setup.py', '**/setup.cfg') }}
           restore-keys: |
             ${{ runner.os }}-pip-
             ${{ runner.os }}-
-      
+
       - name: Get yarn cache directory path
         id: yarn-cache-dir-path
         run: 'echo "dir=$(yarn cache dir)" >> $GITHUB_OUTPUT'
       
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         id: yarn-cache
         with:
           path: ${{ steps.yarn-cache-dir-path.outputs.dir }}
           key: ${{ runner.os }}-yarn-${{ hashFiles('**/yarn.lock') }}
           restore-keys: |
             ${{ runner.os }}-yarn-
-      
+
       - name: Install MariaDB Client
         run: |
           sudo apt update && sudo apt-get install mariadb-client

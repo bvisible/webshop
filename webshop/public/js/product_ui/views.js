@@ -586,7 +586,7 @@ webshop.ProductView =  class {
 		});
 	}
 
-	get_item_filter_data(from_filters=false) {
+	get_item_filter_data(from_filters = false) {
 		// Get and render all Product related views
 		let me = this;
 		this.from_filters = from_filters;
@@ -701,7 +701,7 @@ webshop.ProductView =  class {
 				}
 
 				me.disable_view_toggler(false);
-			}
+			},
 		});
 	}
 
@@ -721,7 +721,7 @@ webshop.ProductView =  class {
 			items: items,
 			products_section: $("#products-grid-area"),
 			settings: settings,
-			preference: me.preference
+			preference: me.preference,
 		});
 	}
 
@@ -734,7 +734,7 @@ webshop.ProductView =  class {
 			items: items,
 			products_section: $("#products-list-area"),
 			settings: settings,
-			preference: me.preference
+			preference: me.preference,
 		});
 	}
 
@@ -1054,6 +1054,7 @@ webshop.ProductView =  class {
 		$(".toolbar").append(`
 			<div class="input-group flex-grow-1 mb-2 mb-md-0 mr-md-3">
 				<div class="dropdown w-100" id="dropdownMenuSearch">
+					<!-- //// Neoffice — the placeholder is searchPlaceholder, read from window.product_translations: a site page has no __() catalogue -->
 					<input type="search" name="query" id="search-box" class="form-control font-md"
 						placeholder="${searchPlaceholder}"
 						aria-label="Product" aria-describedby="button-addon2">
@@ -1140,7 +1141,7 @@ webshop.ProductView =  class {
 					<button id="${ view_id }" class="btn ${ view } mr-2" aria-label="${ view_name }">
 						<span>
 							<svg class="icon icon-md">
-								<use href="#icon-${ icon }"></use>
+								<use href="#icon-${icon}"></use>
 							</svg>
 						</span>
 					</button>
@@ -1150,11 +1151,11 @@ webshop.ProductView =  class {
 	}
 
 	bind_view_toggler_actions() {
-		$("#list").click(function() {
+		$("#list").click(function () {
 			let $btn = $(this);
-			$btn.removeClass('btn-primary');
-			$btn.addClass('btn-primary');
-			$(".btn-grid-view").removeClass('btn-primary');
+			$btn.removeClass("btn-primary");
+			$btn.addClass("btn-primary");
+			$(".btn-grid-view").removeClass("btn-primary");
 
 			$("#products-grid-area").addClass("hidden");
 			$("#products-list-area").removeClass("hidden");
@@ -1164,9 +1165,9 @@ webshop.ProductView =  class {
 		//// Neoffice — `#image-view` → `#grid`.
 		$("#grid").click(function() {
 			let $btn = $(this);
-			$btn.removeClass('btn-primary');
-			$btn.addClass('btn-primary');
-			$(".btn-list-view").removeClass('btn-primary');
+			$btn.removeClass("btn-primary");
+			$btn.addClass("btn-primary");
+			$(".btn-list-view").removeClass("btn-primary");
 
 			$("#products-list-area").addClass("hidden");
 			$("#products-grid-area").removeClass("hidden");
@@ -1400,9 +1401,11 @@ webshop.ProductView =  class {
 			preference: this.preference,
 			no_render: true
 		});
+		//// Neoffice — the tile is rendered on the server and sent with the item; the list class only hands it over.
 		return list.get_item_html(item);
 	}
 
+	//// Neoffice — the "all loaded" line reads window.product_translations: a site page has no __() catalogue.
 	update_infinite_scroll_status() {
 		const translations = window.product_translations || {};
 		const allLoadedText = translations["All products loaded"] || "All products loaded";
@@ -1494,6 +1497,7 @@ webshop.ProductView =  class {
 						</span>
 					</label>
 				</div>
+				<!-- //// Neoffice — one checkbox, not upstream's list of discount ranges (see above) -->
 		`;
 
 		html += `</div>`;
@@ -1517,6 +1521,7 @@ webshop.ProductView =  class {
 				<div class="filter-label mb-3">${ translations["Second-hand"] || "Second-hand" }</div>
 				<div class="filter-options">
 					<div class="checkbox">
+						<!-- //// Neoffice — the second-hand filter is a checkbox, like the discount one (see above) -->
 						<label>
 							<input type="checkbox"
 								class="product-filter second-hand-filter"
@@ -1526,11 +1531,13 @@ webshop.ProductView =  class {
 								data-filter-value="1"
 								style="width: 14px !important"
 							>
+							<!-- //// Neoffice — the label carries the figure, translated through window.product_translations -->
 							<span class="label-area" for="showSecondHandOnly">
 								${ translations["Show only second-hand items"] || "Show only second-hand items" } (${ window.second_hand_count })
 							</span>
 						</label>
 					</div>
+				<!-- //// Neoffice — the second-hand block is drawn after the discount one, or at the end of the filters -->
 				</div>
 			</div>
 		`;
@@ -1752,7 +1759,7 @@ webshop.ProductView =  class {
 			}
 		}
 
-		$('.product-filter').on('change', (e) => {
+		$(".product-filter").on("change", (e) => {
 			me.from_filters = true;
 
 			const $checkbox = $(e.target);
@@ -1788,18 +1795,20 @@ webshop.ProductView =  class {
 				return;
 			}
 
-			if ($checkbox.is('.attribute-filter')) {
-				const {
-					attributeName: attribute_name,
-					attributeValue: attribute_value
-				} = $checkbox.data();
+			if ($checkbox.is(".attribute-filter")) {
+				const { attributeName: attribute_name, attributeValue: attribute_value } =
+					$checkbox.data();
 
 				if (is_checked) {
-					this.attribute_filters[attribute_name] = this.attribute_filters[attribute_name] || [];
+					this.attribute_filters[attribute_name] =
+						this.attribute_filters[attribute_name] || [];
 					this.attribute_filters[attribute_name].push(attribute_value);
 				} else {
-					this.attribute_filters[attribute_name] = this.attribute_filters[attribute_name] || [];
-					this.attribute_filters[attribute_name] = this.attribute_filters[attribute_name].filter(v => v !== attribute_value);
+					this.attribute_filters[attribute_name] =
+						this.attribute_filters[attribute_name] || [];
+					this.attribute_filters[attribute_name] = this.attribute_filters[
+						attribute_name
+					].filter((v) => v !== attribute_value);
 				}
 
 				if (this.attribute_filters[attribute_name].length === 0) {
@@ -1813,7 +1822,7 @@ webshop.ProductView =  class {
 					filterValue: filter_value
 				} = $checkbox.data();
 
-				if ($checkbox.is('.discount-filter')) {
+				if ($checkbox.is(".discount-filter")) {
 					// clear previous discount filter to accomodate new
 					delete this.field_filters["discount"];
 				}
@@ -1847,7 +1856,9 @@ webshop.ProductView =  class {
 					}
 				} else {
 					this.field_filters[filter_name] = this.field_filters[filter_name] || [];
-					this.field_filters[filter_name] = this.field_filters[filter_name].filter(v => v !== filter_value);
+					this.field_filters[filter_name] = this.field_filters[filter_name].filter(
+						(v) => v !== filter_value
+					);
 				}
 
 				if (this.field_filters[filter_name].length === 0) {
@@ -1859,10 +1870,12 @@ webshop.ProductView =  class {
 		});
 
 		// bind filter lookup input box
-		$('.filter-lookup-input').on('keydown', frappe.utils.debounce((e) => {
-			const $input = $(e.target);
-			const keyword = ($input.val() || '').toLowerCase();
-			const $filter_options = $input.next('.filter-options');
+		$(".filter-lookup-input").on(
+			"keydown",
+			frappe.utils.debounce((e) => {
+				const $input = $(e.target);
+				const keyword = ($input.val() || "").toLowerCase();
+				const $filter_options = $input.next(".filter-options");
 
 			//// Neoffice — added: the keyword box filters the facet values themselves (a shop
 			//// with 200 brands was unusable), and the price filter is wired here.
@@ -2224,10 +2237,10 @@ webshop.ProductView =  class {
 			window.history.pushState('filters', '', `${location.pathname}?` + query_string);
 		}
 
-		$('.page_content input').prop('disabled', true);
+		$(".page_content input").prop("disabled", true);
 
 		this.make(true);
-		$('.page_content input').prop('disabled', false);
+		$(".page_content input").prop("disabled", false);
 	}
 
 	restore_filters_state() {
@@ -2243,10 +2256,12 @@ webshop.ProductView =  class {
 			// Apply all filters from URL
 			for (let fieldname in field_filters) {
 				const values = field_filters[fieldname];
-				const selector = values.map(value => {
-					return `input[data-filter-name="${fieldname}"][data-filter-value="${value}"]`;
-				}).join(',');
-				$(selector).prop('checked', true);
+				const selector = values
+					.map((value) => {
+						return `input[data-filter-name="${fieldname}"][data-filter-value="${value}"]`;
+					})
+					.join(",");
+				$(selector).prop("checked", true);
 			}
 			this.field_filters = field_filters;
 		}
@@ -2290,10 +2305,12 @@ webshop.ProductView =  class {
 			attribute_filters = JSON.parse(attribute_filters);
 			for (let attribute in attribute_filters) {
 				const values = attribute_filters[attribute];
-				const selector = values.map(value => {
-					return `input[data-attribute-name="${attribute}"][data-attribute-value="${value}"]`;
-				}).join(',');
-				$(selector).prop('checked', true);
+				const selector = values
+					.map((value) => {
+						return `input[data-attribute-name="${attribute}"][data-attribute-value="${value}"]`;
+					})
+					.join(",");
+				$(selector).prop("checked", true);
 			}
 			this.attribute_filters = attribute_filters;
 		}
@@ -2347,6 +2364,7 @@ webshop.ProductView =  class {
 				<div class="cart-empty-state">
 					<img src="/assets/webshop/images/cart-empty-state.png" alt="Empty Cart">
 				</div>
+				<!-- //// Neoffice — translated through window.product_translations: a site page has no __() catalogue -->
 				<div class="cart-empty-message mt-4">${ translations["No products found"] || "No products found" }</p>
 			</div>
 		`;
@@ -2363,9 +2381,9 @@ webshop.ProductView =  class {
 				<div class="sub-category-container scroll-categories">
 			`;
 
-			categories.forEach(category => {
+			categories.forEach((category) => {
 				sub_group_html += `
-					<a href="/${ category.route || '#' }" style="text-decoration: none;">
+					<a href="/${category.route || "#"}" style="text-decoration: none;">
 						<div class="category-pill">
 							${ /* //// Neoffice — the pill says the category as the visitor reads it: the server gives its translation as `label` (lot 14). */ category.label || category.name }
 						</div>

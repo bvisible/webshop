@@ -1,7 +1,6 @@
 import frappe
-from frappe.utils.nestedset import get_root_of
-
 from erpnext.portal.utils import create_customer_or_supplier
+from frappe.utils.nestedset import get_root_of
 
 from webshop.webshop.doctype.webshop_settings.webshop_settings import (
 	# //// Neoffice — whitespace only: this file differs from upstream by indentation alone
@@ -60,9 +59,7 @@ def update_debtors_account():
 	if not debtors_account:
 		return party
 
-	party.update(
-		{"accounts": [{"company": cart_settings.company, "account": debtors_account}]}
-	)
+	party.update({"accounts": [{"company": cart_settings.company, "account": debtors_account}]})
 
 	# //// Neoffice — whitespace only (see above).
 	return party

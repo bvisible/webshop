@@ -29,7 +29,6 @@ class TestWebshopSettings(unittest.TestCase):
 		# //// Neoffice — renamed to English identifiers, see above (83f9f23aa).
 		self.addCleanup(self._restore_tax_rules, before)
 
-		# //// Neoffice — upstream version-15 #379: through the query layer, not MariaDB-only SQL.
 		frappe.db.set_value("Tax Rule", {}, "use_for_shopping_cart", 0, update_modified=False)
 		frappe.db.commit()  # nosemgrep
 

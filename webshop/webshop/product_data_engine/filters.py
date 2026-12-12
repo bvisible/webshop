@@ -91,9 +91,7 @@ class ProductFiltersBuilder:
 
 		# filter valid field filters i.e. those that exist in Website Item
 		web_item_meta = frappe.get_meta("Website Item", cached=True)
-		fields = [
-			web_item_meta.get_field(field) for field in filter_fields if web_item_meta.has_field(field)
-		]
+		fields = [web_item_meta.get_field(field) for field in filter_fields if web_item_meta.has_field(field)]
 
 		for df in fields:
 			# //// Neoffice — every facet reads the listing's own scope (scope() above): published,

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2021, Frappe Technologies Pvt. Ltd. and contributors
 # For license information, please see license.txt
 
@@ -10,9 +9,9 @@ from frappe import _
 from frappe.rate_limiter import rate_limit  # //// Neoffice — see get_product_price_info (#2296)
 from frappe.utils import cint
 
+from webshop.webshop.doctype.override_doctype.item_group import get_child_groups_for_website
 from webshop.webshop.product_data_engine.filters import ProductFiltersBuilder
 from webshop.webshop.product_data_engine.query import ProductQuery
-from webshop.webshop.doctype.override_doctype.item_group import get_child_groups_for_website
 # //// Neoffice — the discounted-products queries behind the "on sale" filter, which
 # //// upstream does not have (8ba1a7ab46, 2025-06-08).
 from webshop.webshop.utils.discount_query import get_discounted_items_query, get_items_with_pricing_rule_discount

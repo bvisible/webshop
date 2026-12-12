@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2021, Frappe Technologies Pvt. Ltd. and Contributors
 # See license.txt
 import unittest
@@ -43,6 +42,7 @@ class TestWishlist(unittest.TestCase):
 		self._vider_liste(self.owner)
 		frappe.set_user(self.owner)
 
+	# //// Neoffice — test helpers: put the mail mute flag back, empty a user's wishlist, count its rows
 	def _restaurer_emails(self):
 		frappe.flags.mute_emails = self._emails_avant
 
@@ -123,9 +123,7 @@ class TestWishlist(unittest.TestCase):
 		# check wishlist and its content for users
 		self.assertTrue(frappe.db.exists("Wishlist", {"user": test_user.name}))
 		self.assertTrue(
-			frappe.db.exists(
-				"Wishlist Item", {"item_code": "Test Phone Series X", "parent": test_user.name}
-			)
+			frappe.db.exists("Wishlist Item", {"item_code": "Test Phone Series X", "parent": test_user.name})
 		)
 
 		self.assertTrue(frappe.db.exists("Wishlist", {"user": test_user_1.name}))
@@ -145,9 +143,7 @@ class TestWishlist(unittest.TestCase):
 			)
 		)
 		self.assertTrue(
-			frappe.db.exists(
-				"Wishlist Item", {"item_code": "Test Phone Series X", "parent": test_user.name}
-			)
+			frappe.db.exists("Wishlist Item", {"item_code": "Test Phone Series X", "parent": test_user.name})
 		)
 
 		# remove item for first user

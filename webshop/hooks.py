@@ -15,6 +15,7 @@ web_include_css = "webshop-web.bundle.css"
 web_include_js = "web.bundle.js"
 
 after_install = "webshop.setup.install.after_install"
+before_tests = "webshop.setup.utils.before_tests"
 # //// Neoffice — added. Upstream only wires after_install, so a shop that was
 # //// installed before a field/portal-menu change never got it: after_migrate
 # //// re-runs our idempotent setup (custom fields, portal menu, workspace) on
@@ -261,13 +262,12 @@ doc_events = {
 		"validate": [
 			"webshop.webshop.crud_events.quotation.validate_shopping_cart_items.execute",
 		],
+		# //// Neoffice — a cart quotation that is deleted or cancelled drops the loyalty-point entries it took (cart.remove_quotation_loyalty_points); upstream hooks Quotation on validate only
 		"on_trash": "webshop.webshop.shopping_cart.cart.remove_quotation_loyalty_points",
 		"on_cancel": "webshop.webshop.shopping_cart.cart.remove_quotation_loyalty_points"
 	},
 	"Price List": {
-		"validate": [
-			"webshop.webshop.crud_events.price_list.check_impact_on_cart.execute"
-		],
+		"validate": ["webshop.webshop.crud_events.price_list.check_impact_on_cart.execute"],
 	},
 	"Tax Rule": {
 		"validate": [
@@ -377,8 +377,8 @@ doc_events = {
 }
 
 has_website_permission = {
-    "Website Item": "webshop.webshop.doctype.website_item.website_item.has_website_permission_for_website_item",
-    "Item Group": "webshop.webshop.doctype.website_item.website_item.has_website_permission_for_item_group"
+	"Website Item": "webshop.webshop.doctype.website_item.website_item.has_website_permission_for_website_item",
+	"Item Group": "webshop.webshop.doctype.website_item.website_item.has_website_permission_for_item_group",
 }
 
 # //// Neoffice — everything below is added; upstream's hooks.py ends at

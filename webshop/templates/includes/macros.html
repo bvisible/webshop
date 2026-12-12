@@ -128,8 +128,6 @@
 				<div class="card-body">
 					<h5 class="card-title">{{ _(card.title) }}</h5>
 					<p class="card-subtitle mb-2 text-muted">{{ _(card.subtitle) or '' }}</p>
-					{# //// Neoffice — the card text goes through _() so a shop in French does not print an #}
-					{# //// English category description. #}
 					<p class="card-text">{{ _(card.content) or '' | truncate(140, True) }}</p>
 				</div>
 				<div class="card-body flex-grow-0">
@@ -212,8 +210,8 @@
 		{# //// Neoffice — see the featured card above: the address and the title. #}
 		<a href="/{{ (item.route or '#') | e }}">
 			<div class="product-title">
-				{# //// Neoffice — upstream prints the raw title; through _() it can be translated like #}
-				{# //// every other label (9942bc8dfa, 2025-01-17 backported, and our own catalogues). #}
+				{# //// Neoffice — escaped like the address above (neoffice-maintenance#2296): the title is a #}
+				{# //// catalogue text. Upstream translates it through _() too, unescaped. #}
 				{{ (_(title) or '') | e }}
 			</div>
 		</a>
@@ -224,7 +222,7 @@
 		</div>
 	{% else %}
 		{% if template != "Product Card" %}
-		<div class="product-category">{{ item.item_group or '' }}</div>
+		<div class="product-category">{{ _(item.item_group) or '' }}</div>
 		{% endif %}
 	{% endif %}
 </div>
@@ -387,12 +385,14 @@
 	<div class="mb-4 filter-block pb-5">
 		<div class="filter-label mb-3">{{ _(item_field.label) }}</div>
 
-		{# //// Neoffice — the lookup box appears from 20 values, or from 10 for item groups, #}
-		{# //// and its placeholder is really translated (upstream emits the literal text #}
-		{# //// `_('Search')` inside the attribute — the call is not evaluated there). #}
+		{# //// Neoffice — the lookup box appears from 20 values, or from 10 for item groups. #}
 		{% if values | len > 20 or (item_field.fieldname == 'item_group' and values | len > 10) %}
 		<!-- show inline filter if values more than 20 (or 10 for item groups) -->
-		<input type="text" class="form-control form-control-sm mb-2 filter-lookup-input" placeholder="{{ _('Search') }} {{ _(item_field.label) + 's' }}"/>
+		<input
+			type="text"
+			class="form-control form-control-sm mb-2 filter-lookup-input"
+			placeholder="{{ _('Search {0}').format(_(item_field.label)) }}"
+		/>
 		{% endif %}
 
 		{% if values %}
@@ -530,8 +530,11 @@
 		<div class="filter-label mb-3">{{ _(attribute.name) }}</div>
 		{% if attribute.item_attribute_values | len > 20 %}
 		<!-- show inline filter if values more than 20 -->
-		{# //// Neoffice — the placeholder is really translated here too (see #21). #}
-		<input type="text" class="form-control form-control-sm mb-2 filter-lookup-input" placeholder="{{ _('Search') }} {{ _(attribute.name) + 's' }}"/>
+		<input
+			type="text"
+			class="form-control form-control-sm mb-2 filter-lookup-input"
+			placeholder="{{ _('Search {0}').format(_(attribute.name)) }}"
+		/>
 		{% endif %}
 
 		{% if attribute.item_attribute_values %}

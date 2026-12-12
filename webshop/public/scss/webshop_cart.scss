@@ -1,7 +1,7 @@
 @import "frappe/public/scss/common/mixins";
 
 :root {
-	--green-info: #38A160;
+	--green-info: #38a160;
 	--product-bg-color: white;
 	// //// Neoffice — the chrome's ground, not Frappe's gray-50 (2026-09-14): the account pages
 	// //// (/me, the order list) sat on a near-white page on a dark site, their title light on light
@@ -132,7 +132,8 @@ body[data-path=update-profile] {
 		}
 	}
 
-	.card:hover, .card:focus-within {
+	.card:hover,
+	.card:focus-within {
 		.btn-add-to-cart-list {
 			visibility: visible;
 		}
@@ -268,7 +269,8 @@ body[data-path=update-profile] {
 	}
 }
 
-#products-list-area, #products-grid-area {
+#products-list-area,
+#products-grid-area {
 	padding: 0 5px;
 }
 
@@ -497,7 +499,7 @@ body[data-path=update-profile] {
 
 	.btn-add-to-wishlist {
 		svg use {
-			--icon-stroke: #F47A7A;
+			--icon-stroke: #f47a7a;
 		}
 	}
 
@@ -546,13 +548,12 @@ body[data-path=update-profile] {
 			width: 350px;
 		}
 
-	 	img {
+		img {
 			object-fit: contain;
 		}
 	}
 
 	.item-slideshow {
-
 		@media (max-width: var(--md-width)) {
 			max-height: 320px;
 		}
@@ -663,11 +664,11 @@ body[data-path=update-profile] {
 
 	.recommendation-header {
 		font-size: 16px;
-		font-weight: 500
+		font-weight: 500;
 	}
 
 	.recommendation-container {
-		padding: .5rem;
+		padding: 0.5rem;
 		min-height: 0px;
 
 		.r-item-image {
@@ -744,7 +745,7 @@ body[data-path=update-profile] {
 	}
 
 	.product-item-code {
-		padding-left: .5rem;
+		padding-left: 0.5rem;
 	}
 }
 
@@ -784,14 +785,13 @@ body[data-path=update-profile] {
 }
 
 .item-group-slideshow {
-
 	.carousel-inner.rounded-carousel {
 		border-radius: var(--card-border-radius);
 	}
 }
 
 .sub-category-container {
-	padding-bottom: .5rem;
+	padding-bottom: 0.5rem;
 	margin-bottom: 1.25rem;
 	// //// Neoffice — tokens (c4df010553, 2026-09-11): 
 	border-bottom: 1px solid var(--wsh-line);
@@ -820,7 +820,6 @@ body[data-path=update-profile] {
 	}
 }
 
-
 .shopping-badge {
 	position: relative;
 	top: -10px;
@@ -833,7 +832,6 @@ body[data-path=update-profile] {
 	//// Neoffice — rounded corners on the cart badge (48e2708353, 2025-03-13).
 	border-radius: var(--border-radius-tiny);
 }
-
 
 .cart-animate {
 	animation: wiggle 0.5s linear;
@@ -990,7 +988,6 @@ body[data-path=update-profile] {
 					height: 30px;
 					font-size: 14px;
 				}
-
 			}
 
 			.cart-tax-items {
@@ -1237,7 +1234,8 @@ body[data-path=update-profile] {
 }
 
 .address-header {
-	margin-top: .15rem;padding: 0;
+	margin-top: 0.15rem;
+	padding: 0;
 }
 
 .btn-new-address {
@@ -1282,7 +1280,6 @@ body[data-path=update-profile] {
 		margin-left: auto;
 	}
 }
-
 
 .like-action {
 	visibility: hidden;
@@ -1347,22 +1344,22 @@ body[data-path=update-profile] {
 
 @keyframes expand {
 	30% {
-	  transform: scale(1.3);
+		transform: scale(1.3);
 	}
 	50% {
-	  transform: scale(0.8);
+		transform: scale(0.8);
 	}
 	70% {
 		transform: scale(1.1);
 	}
 	100% {
-	  transform: scale(1);
+		transform: scale(1);
 	}
-  }
+}
 
 .not-wished {
 	cursor: pointer;
-	--icon-stroke: #F47A7A !important;
+	--icon-stroke: #f47a7a !important;
 
 	&:hover {
 		// //// Neoffice — tokens (c4df010553, 2026-09-11): 
@@ -1388,7 +1385,7 @@ body[data-path=update-profile] {
 }
 
 #pay-for-order {
-	padding: .5rem 1rem; // Pay button in SO
+	padding: 0.5rem 1rem; // Pay button in SO
 }
 
 .btn-explore-variants {
@@ -1413,7 +1410,7 @@ body[data-path=update-profile] {
 	}
 }
 
-.btn-add-to-cart-list{
+.btn-add-to-cart-list {
 	visibility: hidden;
 	box-shadow: none;
 	margin: var(--margin-sm) 0;
@@ -1450,7 +1447,7 @@ body[data-path=update-profile] {
 	background-color: var(--wsh-surface);
 	position: absolute;
 	cursor: pointer;
-	top:10px;
+	top: 10px;
 	right: 20px;
 	width: 32px;
 	height: 32px;
@@ -1466,7 +1463,7 @@ body[data-path=update-profile] {
 }
 
 .item-website-specification {
-	font-size: .875rem;
+	font-size: 0.875rem;
 	.product-title {
 		font-size: 18px;
 	}
@@ -1856,7 +1853,7 @@ body[data-path=update-profile] {
 }
 
 .placeholder-div {
-	height:80%;
+	height: 80%;
 	width: -webkit-fill-available;
 	padding: 50px;
 	text-align: center;
@@ -1895,7 +1892,8 @@ body[data-path=update-profile] {
 	color: gray;
 }
 
-.btn-next, .btn-prev {
+.btn-next,
+.btn-prev {
 	font-size: 14px;
 }
 

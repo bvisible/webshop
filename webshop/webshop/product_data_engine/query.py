@@ -1631,6 +1631,7 @@ def _is_column(doctype, fieldname):
 	return bool(df and df.fieldtype in data_fieldtypes)
 
 
+# //// Neoffice — upstream's closing `if self.filter_with_discount:` block (a `result[: self.page_length]` slice whose value is thrown away) is not carried by our rewritten listing.
 def count_discounted_items(locked_field_filters=None, item_group=None):
 	engine = ProductQuery()
 	price_list = engine.settings.price_list

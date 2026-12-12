@@ -14,6 +14,8 @@ import secrets  # //// Neoffice — replaces `random`, see the header above (#95
 
 import frappe
 import frappe.defaults
+from erpnext.accounts.utils import get_account_name
+from erpnext.selling.doctype.quotation.quotation import _make_sales_order
 from frappe import _, throw
 from frappe.rate_limiter import rate_limit  # //// Neoffice — see check_gift_cards (#953)
 from frappe.contacts.doctype.address.address import get_address_display
@@ -21,8 +23,6 @@ from frappe.contacts.doctype.contact.contact import get_contact_name
 # //// Neoffice — get_url and validate_email_address: the product question (create_lead_for_item_inquiry)
 from frappe.utils import cint, cstr, flt, get_fullname, get_url, validate_email_address
 from frappe.utils.nestedset import get_root_of
-
-from erpnext.accounts.utils import get_account_name
 
 # //// Neoffice — see webshop/shopping_cart/shop_rights.py (#277): upstream v15 checks
 # //// Item and Account read on the SESSION user inside the quotation's validate.
@@ -50,11 +50,6 @@ from webshop.webshop.utils.product import get_web_item_qty_in_stock
 # //// "hide currency symbol" setting is honoured everywhere (0134ef756e, 2025-07-03).
 from webshop.webshop.utils.utils import format_currency_value
 
-try:
-	from erpnext.selling.doctype.quotation.quotation import _make_sales_order
-except ImportError:
-	from erpnext.selling.doctype.quotation.mapper import _make_sales_order
-
 # //// Neoffice — added: the loyalty balance the cart spends (3bc2d836f1, 2025-02-11 "Add gift
 # //// cards and improve shopping cart"). Asked through loyalty_rights, not ERPNext directly:
 # //// upstream v15.123.0 refuses its get_loyalty_program_details_with_points to a portal customer
@@ -69,6 +64,14 @@ from webshop.webshop.shopping_cart.loyalty_rights import (
 # //// Neoffice — body re-indented to tabs only.
 class WebsitePriceListMissingError(frappe.ValidationError):
 	pass
+
+
+# //// Neoffice — upstream's system_permissions() (frappe/webshop a355cdad44, backport #405, 2026-09-15) is not defined
+# //// here. It swaps the session user for Administrator around a cart write; the shop already does that, once, with
+# //// shop_rights() / save_as_shop() (shop_rights.py, #277), which also hand the session back field by field and keep
+# //// the customer as owner of the cart. Every site upstream wraps is wrapped that way here: a second guard would be
+# //// the same protection twice, and a cart written under it would belong to Administrator.
+
 
 def set_cart_count(quotation=None):
 	# //// Neoffice — upstream reads the cart of the signed-in user only, so an anonymous
@@ -715,6 +718,7 @@ def send_gift_card_balance(card_name, order, spent, left):
 		),
 		"<strong>" + _("Left on the card: {0}", lang=lang).format(money(left)) + "</strong>",
 	]
+	# //// Neoffice — gift card e-mail: the validity and the "keep the code" lines only while a balance is left; an empty card says so
 	if flt(left, 2) > 0:
 		if card.valid_upto:
 			paragraphs.append(
@@ -1051,11 +1055,7 @@ def place_order():  # permission-check: ok the session's own cart, no argument
 				if not cint(item_stock.in_stock):
 					throw(_("{0} Not in Stock").format(item.item_code))
 				if item.qty > item_stock.stock_qty:
-					throw(
-						_("Only {0} in Stock for item {1}").format(
-							item_stock.stock_qty, item.item_code
-						)
-					)
+					throw(_("Only {0} in Stock for item {1}").format(item_stock.stock_qty, item.item_code))
 
 	# //// Neoffice — multi-warehouse: promise a delivery date per line from its
 	# //// source's lead time (order_type "Shopping Cart" skips ERPNext's own
@@ -1926,12 +1926,8 @@ def update_cart(
 			else:
 				raise
 		return {
-			"items": frappe.render_template(
-				"templates/includes/cart/cart_items.html", context
-			),
-			"total": frappe.render_template(
-				"templates/includes/cart/cart_items_total.html", context
-			),
+			"items": frappe.render_template("templates/includes/cart/cart_items.html", context),
+			"total": frappe.render_template("templates/includes/cart/cart_items_total.html", context),
 			"taxes_and_totals": frappe.render_template(
 				"templates/includes/cart/cart_payment_summary.html", context
 			),
@@ -2102,9 +2098,9 @@ def create_lead_for_item_inquiry(  # permission-check: ok a visitor's question, 
 	lead_doc.set("lead_owner", "")
 
 	if not frappe.db.exists("Lead Source", "Product Inquiry"):
-		frappe.get_doc(
-			{"doctype": "Lead Source", "source_name": "Product Inquiry"}
-		).insert(ignore_permissions=True)
+		frappe.get_doc({"doctype": "Lead Source", "source_name": "Product Inquiry"}).insert(
+			ignore_permissions=True
+		)
 
 	lead_doc.set("source", "Product Inquiry")
 
@@ -2304,10 +2300,7 @@ def guess_territory():
 	if geoip_country:
 		territory = frappe.db.get_value("Territory", geoip_country)
 
-	return (
-		territory
-		or get_root_of("Territory")
-	)
+	return territory or get_root_of("Territory")
 
 def decorate_quotation_doc(doc):
 	for d in doc.get("items", []):
@@ -2397,6 +2390,7 @@ def _get_cart_quotation(party=None):
 	return fill_customer_language(stamp_language(_get_cart_quotation_unstamped(party)))
 
 
+# //// Neoffice — the body of upstream's _get_cart_quotation; the public name above stamps the shopper's language on the quotation first (localized.stamp_language)
 def _get_cart_quotation_unstamped(party=None):
 	"""Return the open Quotation of type "Shopping Cart" or make a new one"""
 	if not party:
@@ -2461,8 +2455,7 @@ def _get_cart_quotation_unstamped(party=None):
 		qdoc = frappe.get_doc(
 			{
 				"doctype": "Quotation",
-				"naming_series": get_shopping_cart_settings().quotation_series
-				or "QTN-CART-",
+				"naming_series": get_shopping_cart_settings().quotation_series or "QTN-CART-",
 				"quotation_to": party.doctype,
 				"company": company,
 				"order_type": "Shopping Cart",
@@ -2572,8 +2565,12 @@ def update_party(fullname, company_name=None, mobile_no=None, phone=None):
 	qdoc = _get_cart_quotation(party)
 	if not qdoc.get("__islocal"):
 		qdoc.customer_name = company_name or fullname
-		qdoc.run_method("set_missing_lead_customer_details")
 		qdoc.flags.ignore_permissions = True
+		# //// Neoffice — the party details are read with the shop's rights, as upstream does (a355cdad44: set_missing_lead_customer_details
+		# //// runs as the system) but through shop_rights() (#277), and not inside the save below: save_as_shop must see the
+		# //// customer's own session, or it would not hand the cart back to them as owner.
+		with shop_rights():
+			qdoc.run_method("set_missing_lead_customer_details")
 		# //// Neoffice — save_as_shop, not a plain save (#277): validate prices every line, and upstream v15.123.0 reads the Item there on the SESSION user (41effcf754), which a portal customer or a visitor may not
 		save_as_shop(qdoc)
 
@@ -2610,6 +2607,8 @@ def apply_cart_settings(party=None, quotation=None):
 
 	cart_settings = frappe.get_cached_doc("Webshop Settings")
 
+	# //// Neoffice — not wrapped in upstream's system_permissions() (a355cdad44): every caller of apply_cart_settings
+	# //// already runs it under shop_rights() (#277), see the marker at the top of this file.
 	set_price_list_and_rate(quotation, cart_settings)
 
 	# //// Neoffice — added. The country can change between two calls (the buyer edits the
@@ -2651,10 +2650,10 @@ def set_price_list_and_rate(quotation, cart_settings):
 
 	_set_price_list(cart_settings, quotation)
 
-	# Reset values
-	quotation.price_list_currency = (
-		quotation.currency
-	) = quotation.plc_conversion_rate = quotation.conversion_rate = None
+	# reset values
+	quotation.price_list_currency = quotation.currency = quotation.plc_conversion_rate = (
+		quotation.conversion_rate
+	) = None
 	for item in quotation.get("items"):
 		# //// Neoffice — upstream blanks every rate and refetches from the price list. A gift
 		# //// card has no price list entry — its rate IS the face value chosen by the buyer,
@@ -2684,10 +2683,8 @@ def set_price_list_and_rate(quotation, cart_settings):
 	quotation.run_method("set_price_list_and_item_details")
 
 	if hasattr(frappe.local, "cookie_manager"):
-		# Set it in cookies for using in product page
-		frappe.local.cookie_manager.set_cookie(
-			"selling_price_list", quotation.selling_price_list
-		)
+		# set it in cookies for using in product page
+		frappe.local.cookie_manager.set_cookie("selling_price_list", quotation.selling_price_list)
 
 # //// Neoffice — upstream picks the price list from the customer, then the shop
 # //// default. On a bench serving several shops the site being browsed comes first:
@@ -2755,9 +2752,7 @@ def set_taxes(quotation, cart_settings):
 	"""set taxes based on billing territory"""
 	from erpnext.accounts.party import set_taxes
 
-	customer_group = frappe.db.get_value(
-		"Customer", quotation.party_name, "customer_group"
-	)
+	customer_group = frappe.db.get_value("Customer", quotation.party_name, "customer_group")
 
 	quotation.taxes_and_charges = set_taxes(
 		quotation.party_name,
@@ -2771,11 +2766,10 @@ def set_taxes(quotation, cart_settings):
 		shipping_address=quotation.shipping_address_name,
 		use_for_shopping_cart=1,
 	)
-	#
-	# 	# clear table
+	# clear table
 	quotation.set("taxes", [])
-	#
-	# 	# append taxes
+
+	# append taxes
 	# //// Neoffice — erpnext moved the tax-table builders off the document onto a TaxService (upstream
 	# //// webshop b2b697361d, 2026-09-15). The fleet's erpnext has no such service yet (#138): use it when it
 	# //// exists and the document's own methods otherwise, so the cart holds on both sides of that merge.
@@ -3125,13 +3119,7 @@ def get_party(user=None, ignore_permissions=False):
 		customer.append("portal_users", {"user": user})
 
 		if debtors_account:
-			customer.update(
-				{
-					"accounts": [
-						{"company": cart_settings.company, "account": debtors_account}
-					]
-				}
-			)
+			customer.update({"accounts": [{"company": cart_settings.company, "account": debtors_account}]})
 
 		customer.flags.ignore_mandatory = True
 		# //// Neoffice — upstream inserts the customer and the contact bare. Wrapped because
@@ -3303,6 +3291,7 @@ def apply_shipping_rule(shipping_rule: str):  # permission-check: ok the session
 	if not frappe.db.exists("Shipping Rule", offered):
 		frappe.throw(_("This shipping method is not available."))
 
+	# //// Neoffice — #277: the cart is read here and saved as the shop below, so the customer stays the owner of the quotation
 	quotation = _get_cart_quotation()
 	quotation.shipping_rule = shipping_rule
 
@@ -3311,6 +3300,7 @@ def apply_shipping_rule(shipping_rule: str):  # permission-check: ok the session
 		apply_cart_settings(quotation=quotation)
 
 	quotation.flags.ignore_permissions = True
+	# //// Neoffice — #277: saved as the shop (upstream wraps quotation.save() in system_permissions)
 	save_as_shop(quotation)
 
 	# //// Neoffice — this answer goes to the browser: the public settings (_cart_settings)
@@ -3466,9 +3456,7 @@ def get_shipping_rules(quotation=None, cart_settings=None):
 
 	shipping_rules = []
 	if quotation.shipping_address_name:
-		country = frappe.db.get_value(
-			"Address", quotation.shipping_address_name, "country"
-		)
+		country = frappe.db.get_value("Address", quotation.shipping_address_name, "country")
 		if country:
 			sr_country = frappe.qb.DocType("Shipping Rule Country")
 			sr = frappe.qb.DocType("Shipping Rule")
@@ -3478,7 +3466,11 @@ def get_shipping_rules(quotation=None, cart_settings=None):
 				.on(sr.name == sr_country.parent)
 				.select(sr.name)
 				.distinct()
-				.where((sr_country.country == country) & (sr.disabled != 1) & (sr.shipping_rule_type == "Selling"))
+				.where(
+					(sr_country.country == country)
+					& (sr.disabled != 1)
+					& (sr.shipping_rule_type == "Selling")
+				)
 			)
 			result = query.run(as_list=True)
 			# //// Neoffice — upstream returns every rule whose country list covers the shipping
@@ -3505,9 +3497,7 @@ def get_address_territory(address_name):
 	territory = None
 
 	if address_name:
-		address_fields = frappe.db.get_value(
-			"Address", address_name, ["city", "state", "country"]
-		)
+		address_fields = frappe.db.get_value("Address", address_name, ["city", "state", "country"])
 		for value in address_fields:
 			territory = frappe.db.get_value("Territory", value)
 			if territory:

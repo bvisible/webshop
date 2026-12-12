@@ -1,10 +1,11 @@
 import frappe
-# //// Neoffice — getdate/nowdate imported for the expiry adjustment below (batches past
-# //// their expiry date must not be sold on the shop).
-from frappe.utils import flt, getdate, nowdate
-
 from erpnext.stock.doctype.batch.batch import get_batch_qty
 from erpnext.stock.doctype.warehouse.warehouse import get_child_warehouses
+# //// Neoffice — upstream's `from frappe.query_builder.functions import Coalesce` (aabd149727) is not taken: the stock
+# //// query below stays our own SQL (reserved quantities, POS invoices not yet consolidated, expired batches; we run
+# //// MariaDB only), so nothing here would use it. getdate/nowdate are imported for the expiry adjustment below (batches
+# //// past their expiry date must not be sold on the shop).
+from frappe.utils import flt, getdate, nowdate
 
 
 def get_web_item_qty_in_stock(item_code, item_warehouse_field, warehouse=None):
@@ -74,11 +75,9 @@ def get_web_item_qty_in_stock(item_code, item_warehouse_field, warehouse=None):
 				qty = max(0, qty - pos_reserved)
 				total_stock += qty
 
-		in_stock = total_stock > 0 and 1 or 0
+		in_stock = (total_stock > 0 and 1) or 0
 
-	return frappe._dict(
-		{"in_stock": in_stock, "stock_qty": total_stock, "is_stock_item": is_stock_item}
-	)
+	return frappe._dict({"in_stock": in_stock, "stock_qty": total_stock, "is_stock_item": is_stock_item})
 
 
 # //// Neoffice — added: the rule of get_web_item_qty_in_stock for a whole set of items
@@ -175,9 +174,7 @@ def get_non_stock_item_status(item_code, item_warehouse_field):
 	# if item is a product bundle, check if its bundle items are in stock
 	if frappe.db.exists("Product Bundle", item_code):
 		items = frappe.get_doc("Product Bundle", item_code).get_all_children()
-		bundle_warehouse = frappe.db.get_value(
-			"Website Item", {"item_code": item_code}, item_warehouse_field
-		)
+		bundle_warehouse = frappe.db.get_value("Website Item", {"item_code": item_code}, item_warehouse_field)
 		return all(
 			get_web_item_qty_in_stock(d.item_code, item_warehouse_field, bundle_warehouse).in_stock
 			for d in items

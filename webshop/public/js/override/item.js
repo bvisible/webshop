@@ -1,5 +1,5 @@
 frappe.ui.form.on("Item", {
-    refresh: function(frm) {
+	refresh: function (frm) {
 		if (!frm.doc.__islocal) {
 			if (!frm.doc.published_in_website) {
 				frm.add_custom_button(__("Publish in Website"), function() {
@@ -202,15 +202,20 @@ frappe.ui.form.on("Item", {
 					}
 				});
 			} else {
-				frm.add_custom_button(__("View Website Item"), function() {
-					frappe.db.get_value("Website Item", {item_code: frm.doc.name}, "name", (d) => {
-						if (!d.name) frappe.throw(__("Website Item not found"));
-						frappe.set_route("Form", "Website Item", d.name);
-					});
+				frm.add_custom_button(__("View Website Item"), function () {
+					frappe.db.get_value(
+						"Website Item",
+						{ item_code: frm.doc.name },
+						"name",
+						(d) => {
+							if (!d.name) frappe.throw(__("Website Item not found"));
+							frappe.set_route("Form", "Website Item", d.name);
+						}
+					);
 				});
 			}
 		}
-	}
+	},
 });
 
 //// Neoffice — second-hand: one button turns a new item into a used unit. A
