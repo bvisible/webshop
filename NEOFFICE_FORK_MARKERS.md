@@ -283,6 +283,17 @@ French shop.
 
 ---
 
+## Contracts (what an upstream merge must not undo)
+
+A `//// Neoffice` marker explains a change; it does not stop the next merge from bringing the upstream rule back without a
+conflict. Each row below is a decision this fork keeps on purpose and the CI judges at every push
+(`scripts/fork_contracts.py` of `neoffice-ci`). Red: remove the upstream change again, with its marker, or edit the row and
+say why; never delete a row to get a green run.
+
+| Contract | Rule | Pattern | Why |
+| --- | --- | --- | --- |
+| `webshop/hooks.py` | absent | `"source": "/home"` | 15.12.2026: a redirect from `/home` to the shop sent every reader there, colleagues included, and hid the address from the desk's home (« Mon espace »); the Neoffice theme answers `/home` by who asks. `/homepage` stays. |
+
 ## Auto-marked (fork-markers workflow)
 
 - `webshop/webshop/doctype/store_closure/store_closure.json` — new child table (`from_date`, `to_date`, `label`) of exceptional store closures, shown on `/store-hours` and the public opening-hours block — no upstream equivalent (afaa23b6d8 "feat(magasin): les horaires d'ouverture, saisis dans les réglages et affichés partout")

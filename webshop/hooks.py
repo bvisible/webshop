@@ -44,11 +44,14 @@ on_session_creation = [
 ]
 
 # //// Neoffice — added. Our shops are built with Builder, whose pages replaced
-# //// the upstream /home, /navbar and /footer routes, and our listing lives at
+# //// the upstream /navbar and /footer routes, and our listing lives at
 # //// /all-products; without these the old upstream URLs (still in customers'
 # //// bookmarks and in Google's index) 404ed instead of landing on the shop.
+# //// `/home` is deliberately NOT here any more (15.12.2026): a rule that sends it to the shop sends everybody there,
+# //// colleagues included, and hid the address from the desk's home (« Mon espace »). The Neoffice theme answers it
+# //// by who asks (neoffice_theme/my_home.py): a colleague's desk, a customer's or a visitor's site. Do not bring the
+# //// rule back; the contract row of NEOFFICE_FORK_MARKERS.md refuses it.
 website_redirects = [
-	{"source": "/home", "target": "/"},
 	{"source": "/homepage", "target": "/"},
 	{"source": "/navbar", "target": "/"},
 	{"source": "/footer", "target": "/"},
