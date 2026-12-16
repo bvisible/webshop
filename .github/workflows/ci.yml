@@ -367,6 +367,8 @@ jobs:
             webshop.webshop.assistant.quality.test_classify \
             webshop.webshop.utils.test_throttle \
             webshop.webshop.tests.test_assistant_links \
+            webshop.webshop.tests.test_site_menu_links \
+            webshop.webshop.tests.test_site_sales_terms \
             webshop.webshop.shopping_cart.test_shop_rights \
             webshop.webshop.shopping_cart.test_tax_builder \
             webshop.webshop.shopping_cart.test_loyalty_rights \
