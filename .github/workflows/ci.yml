@@ -455,7 +455,8 @@ jobs:
             webshop.webshop.tests.test_the_desk_script_of_a_coupon_does_not_write_a_balance \
             webshop.webshop.shopping_cart.test_payment_terms_rights \
             webshop.webshop.shopping_cart.test_unpriceable_shipping_rule \
-            webshop.webshop.shopping_cart.test_item_inquiry
+            webshop.webshop.shopping_cart.test_item_inquiry \
+            webshop.webshop.tests.test_goods_reserved_for_another_warehouse
           do
             echo "::group::$m"
             bench --site test_site run-tests --module $m || failed="$failed $m"
