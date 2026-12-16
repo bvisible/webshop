@@ -129,6 +129,18 @@ class TestWebshopSettings(unittest.TestCase):
 
 		self.assertEqual(told, ["listener"])
 
+	# //// Neoffice — a dict as a name is a filter: the categories it matches would all be rewritten.
+	def test_a_category_name_that_is_a_filter_changes_nothing(self):
+		from unittest.mock import patch
+
+		from webshop.webshop.doctype.webshop_settings.webshop_settings import save_category_order
+
+		with patch("frappe.db.set_value") as set_value, patch("frappe.db.commit"):
+			result = save_category_order([{"name": {"name": ["like", "%"]}, "weightage": 999}])
+
+		set_value.assert_not_called()
+		self.assertEqual(result["updated"], [])
+
 
 def setup_webshop_settings(values_dict):
 	"Accepts a dict of values that updates Webshop Settings."

@@ -616,8 +616,9 @@ def build_tree_node(group, group_map, all_groups):
 	return node
 
 
+# //// Neoffice — typed, and only a text names a category (below): a JSON body could send a filter instead.
 @frappe.whitelist()
-def save_category_order(order_data):
+def save_category_order(order_data: str | list):
 	"""
 	Save the category order by updating weightage on Item Groups.
 
@@ -638,7 +639,8 @@ def save_category_order(order_data):
 		name = item.get("name")
 		weightage = item.get("weightage", 0)
 
-		if name and frappe.db.exists("Item Group", name):
+		# //// Neoffice — a dict or a list here would filter: every category it matches would be rewritten.
+		if isinstance(name, str) and name and frappe.db.exists("Item Group", name):
 			frappe.db.set_value("Item Group", name, "weightage", weightage, update_modified=False)
 			updated.append(name)
 
