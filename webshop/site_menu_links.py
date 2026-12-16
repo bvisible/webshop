@@ -18,18 +18,21 @@ def kinds() -> dict:
             "resolve": category_addresses,
             "names": category_names,
             "search": search_categories,
+            "doctype": "Item Group",
         },
         "product": {
             "label": _("Product"),
             "resolve": product_addresses,
             "names": product_names,
             "search": search_products,
+            "doctype": "Website Item",
         },
         "brand": {
             "label": _("Brand"),
             "resolve": brand_addresses,
             "names": brand_names,
             "search": search_brands,
+            "doctype": "Brand",
         },
     }
 

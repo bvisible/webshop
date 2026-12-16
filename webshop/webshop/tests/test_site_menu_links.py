@@ -134,3 +134,22 @@ class TestSiteMenuLinks(FrappeTestCase):
         self.assertNotIn(
             product, [row["value"] for row in links.search_products("Essai menu prod")]
         )
+
+    # //// Neoffice — each kind says what it holds, so that a rename in the ERP is followed (builder.site_menu)
+    def test_a_renamed_brand_keeps_its_entry(self):
+        if not frappe.db.exists("DocType", "Site Menu"):
+            self.skipTest("the Builder installed here has no site menus")
+        brand = f"{BRAND} {frappe.generate_hash(length=6)}"
+        frappe.get_doc({"doctype": "Brand", "brand": brand}).insert(ignore_permissions=True)
+        menu = {"doctype": "Site Menu", "title": f"{brand} menu"}
+        top = frappe.get_doc(menu).insert(ignore_permissions=True).name
+        entry = frappe.get_doc(
+            {**menu, "parent_site_menu": top, "link_type": "brand", "link_value": brand}
+        ).insert(ignore_permissions=True)
+
+        frappe.rename_doc("Brand", brand, f"{brand} renamed", force=True)
+
+        self.assertEqual(
+            frappe.db.get_value("Site Menu", entry.name, "link_value"),
+            f"{brand} renamed",
+        )
