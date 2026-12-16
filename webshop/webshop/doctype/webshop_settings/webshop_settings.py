@@ -642,6 +642,11 @@ def save_category_order(order_data):
 			frappe.db.set_value("Item Group", name, "weightage", weightage, update_modified=False)
 			updated.append(name)
 
+	# //// Neoffice — the weights are written without any event: an app that draws this tree is told, as the theme's
+	# //// Catégories screen tells it (hook « shop_categories_changed »: Commera redraws its category pages).
+	for method in frappe.get_hooks("shop_categories_changed"):
+		frappe.get_attr(method)()
+
 	frappe.db.commit()
 
 	return {

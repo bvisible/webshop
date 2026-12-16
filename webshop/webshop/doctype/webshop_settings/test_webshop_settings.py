@@ -104,6 +104,32 @@ class TestWebshopSettings(unittest.TestCase):
 		)
 
 
+	# //// Neoffice — an app that draws the category tree (Commera) hears of a new order.
+	def test_a_new_category_order_is_told_to_the_apps_that_draw_the_tree(self):
+		"""The weights are written without any event: the hook is the only way a shop hears of them."""
+		from unittest.mock import patch
+
+		from webshop.webshop.doctype.webshop_settings.webshop_settings import save_category_order
+
+		told = []
+		real_hooks, real_attr = frappe.get_hooks, frappe.get_attr
+
+		def hooks(hook=None, *args, **kwargs):
+			return ["listener"] if hook == "shop_categories_changed" else real_hooks(hook, *args, **kwargs)
+
+		def attr(path, *args, **kwargs):
+			return (lambda: told.append(path)) if path == "listener" else real_attr(path, *args, **kwargs)
+
+		group = frappe.get_all("Item Group", fields=["name", "weightage"], limit=1)[0]
+		self.addCleanup(frappe.db.commit)
+		self.addCleanup(frappe.db.set_value, "Item Group", group.name, "weightage", group.weightage)
+
+		with patch.object(frappe, "get_hooks", hooks), patch.object(frappe, "get_attr", attr):
+			save_category_order([{"name": group.name, "weightage": (group.weightage or 0) + 10}])
+
+		self.assertEqual(told, ["listener"])
+
+
 def setup_webshop_settings(values_dict):
 	"Accepts a dict of values that updates Webshop Settings."
 	if not values_dict:
