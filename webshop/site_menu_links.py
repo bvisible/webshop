@@ -96,11 +96,27 @@ def search_categories(text: str, website_profile: str | None = None) -> list:
     groups = frappe.get_all(
         "Item Group",
         filters={"show_in_website": 1, "item_group_name": ("like", f"%{text}%")},
-        fields=["name", "item_group_name"],
+        fields=["name", "item_group_name", "parent_item_group"],
         order_by="item_group_name",
         limit=8,
     )
-    return [{"value": group.name, "label": group.item_group_name} for group in groups]
+    # two subcategories may bear the same name: each is offered with the category above it, the root left out
+    parents = [group.parent_item_group for group in groups if group.parent_item_group]
+    above = {
+        row.name: row.item_group_name
+        for row in frappe.get_all(
+            "Item Group",
+            filters={"name": ("in", parents), "parent_item_group": ("is", "set")},
+            fields=["name", "item_group_name"],
+        )
+    }
+    found = []
+    for group in groups:
+        label = group.item_group_name
+        if group.parent_item_group in above:
+            label = f"{above[group.parent_item_group]} › {label}"
+        found.append({"value": group.name, "label": label})
+    return found
 
 
 def search_products(text: str, website_profile: str | None = None) -> list:

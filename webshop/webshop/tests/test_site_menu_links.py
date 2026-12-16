@@ -16,6 +16,8 @@ from webshop.webshop.doctype.website_item.test_website_item import (
 )
 
 GROUP = "Essai menu category"
+ABOVE = "Essai menu aisle"
+UNDER = "Essai menu shelf"
 BRAND = "Essai menu brand"
 PRODUCT = "Essai menu product"
 
@@ -51,6 +53,30 @@ class TestSiteMenuLinks(FrappeTestCase):
 
         frappe.db.set_value("Item Group", GROUP, "show_in_website", 0)
         self.assertEqual(category_addresses([GROUP]), {})
+
+    def test_a_subcategory_is_offered_under_the_name_of_its_parent(self):
+        root = frappe.db.get_value(
+            "Item Group", {"is_group": 1, "parent_item_group": ""}
+        )
+        for name, parent in ((ABOVE, root), (UNDER, ABOVE)):
+            if not frappe.db.exists("Item Group", name):
+                frappe.get_doc(
+                    {
+                        "doctype": "Item Group",
+                        "item_group_name": name,
+                        "parent_item_group": parent or None,
+                        "is_group": name == ABOVE,
+                        "show_in_website": 1,
+                    }
+                ).insert(ignore_permissions=True)
+            frappe.db.set_value("Item Group", name, "show_in_website", 1)
+
+        self.assertIn(
+            {"value": UNDER, "label": f"{ABOVE} › {UNDER}"},
+            links.search_categories(UNDER),
+        )
+        # the root of all categories says nothing about the one under it
+        self.assertIn({"value": ABOVE, "label": ABOVE}, links.search_categories(ABOVE))
 
     def test_a_brand_without_a_page_leads_to_the_catalogue_filtered_on_it(self):
         if not frappe.db.exists("Brand", BRAND):
