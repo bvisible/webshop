@@ -2622,6 +2622,10 @@ def apply_cart_settings(party=None, quotation=None):
 		if shipping_country and not _is_shipping_rule_valid_for_country(quotation.shipping_rule, shipping_country):
 			quotation.shipping_rule = None
 
+	# //// Neoffice — nor one the ERP cannot compute: this very calculation would fail, and the cart with it.
+	if quotation.shipping_rule and not can_price_shipping_rule(quotation.shipping_rule, quotation):
+		quotation.shipping_rule = None
+
 	quotation.run_method("calculate_taxes_and_totals")
 
 	set_taxes(quotation, cart_settings)
@@ -3326,6 +3330,24 @@ def _is_shipping_rule_valid_for_country(shipping_rule_name, country):
 	)
 	result = query.run()
 	return len(result) > 0
+
+
+# //// Neoffice — added. Our ERPNext refuses a weight or size rule when a unit has no conversion factor
+# //// (it used to price the figure as it stood). Such a rule is neither offered nor left on a cart.
+def can_price_shipping_rule(shipping_rule_name, quotation) -> bool:
+	"""False when the ERP refuses to compute the rule for this cart. Its message is for the merchant: it
+	goes to the Error Log, not to the buyer."""
+	rule = frappe.get_cached_doc("Shipping Rule", shipping_rule_name)
+	if rule.calculate_based_on != "Multiple Constraints":
+		return True
+	shown = len(frappe.local.message_log)
+	try:
+		rule.get_shipping_amount_from_multiple_constraints(quotation)
+	except frappe.ValidationError:
+		del frappe.local.message_log[shown:]
+		frappe.log_error("Shipping rule could not be priced", frappe.get_traceback())
+		return False
+	return True
 
 
 # //// Neoffice — rewritten. ▼▼▼ Upstream auto-selects the first applicable rule and

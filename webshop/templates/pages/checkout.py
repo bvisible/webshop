@@ -6,6 +6,7 @@ from frappe import _
 from frappe.utils import flt, get_link_to_form
 from webshop.webshop.utils.utils import format_currency_value
 from webshop.webshop.shopping_cart.cart import get_cart_quotation, get_party, get_address_docs, apply_shipping_rule, _get_cart_quotation
+from webshop.webshop.shopping_cart.cart import can_price_shipping_rule  # //// Neoffice
 from webshop.controllers.payment_handler import PaymentHandler
 from webshop.webshop.utils.utils import get_gateway_configuration
 from webshop.webshop.utils.utils import default_payment_template  # //// Neoffice — #2173
@@ -712,6 +713,10 @@ def get_shipping_methods():
 			# above and ShippingRule.apply compute packing dimensions differently).
 			# Free rules (e.g. in-store pickup, Fixed 0.00) are legitimately zero —
 			# apply() clears any zero-amount rule, so only dry-run paid ones.
+			# //// Neoffice — asked first, free brackets included: a unit with no factor keeps the rule out.
+			if not can_price_shipping_rule(rule.name, quotation):
+				continue
+
 			if flt(shipping_amount):
 				try:
 					probe = frappe.copy_doc(quotation)
