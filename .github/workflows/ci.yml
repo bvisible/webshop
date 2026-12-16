@@ -452,6 +452,7 @@ jobs:
             webshop.webshop.tests.test_a_signup_takes_an_address_and_nothing_else \
             webshop.webshop.tests.test_the_desk_script_of_a_coupon_does_not_write_a_balance \
             webshop.webshop.shopping_cart.test_payment_terms_rights \
+            webshop.webshop.shopping_cart.test_unpriceable_shipping_rule \
             webshop.webshop.shopping_cart.test_item_inquiry
           do
             echo "::group::$m"
