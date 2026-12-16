@@ -22,7 +22,7 @@ class TestSiteSalesTerms(FrappeTestCase):
             ).insert(ignore_permissions=True)
         frappe.db.set_single_value("Webshop Settings", "checkout_cgv", TERMS)
 
-        self.assertEqual(sales_terms(), {"name": TERMS, "address": "/cgv"})
+        self.assertEqual(sales_terms(), {"name": TERMS, "address": "/terms-and-conditions"})
         self.assertIn(
             "webshop.site_sales_terms.sales_terms", frappe.get_hooks("site_sales_terms")
         )
