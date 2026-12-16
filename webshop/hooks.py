@@ -181,6 +181,12 @@ ignore_links_on_delete = ["Abandoned Cart Reminder"]
 
 website_generators = ["Website Item", "Item Group"]
 
+# //// Neoffice — the shop's kinds of link for the site's menus (the builder's Site Menu)
+site_menu_link_types = ["webshop.site_menu_links.kinds"]
+
+# //// Neoffice — the terms a buyer accepts at the checkout are the ones the site shows (builder, site editor)
+site_sales_terms = ["webshop.site_sales_terms.sales_terms"]
+
 override_doctype_class = {
 	# //// Neoffice — the three upstream entries are unchanged apart from the
 	# //// 4-spaces-to-tabs re-indentation (see on_session_creation above).
