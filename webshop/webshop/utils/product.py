@@ -8,6 +8,18 @@ from erpnext.stock.doctype.warehouse.warehouse import get_child_warehouses
 from frappe.utils import flt, getdate, nowdate
 
 
+# //// Neoffice — added: goods reserved in a warehouse for an order line that stays on another one (received
+# //// from a supplier into the store). Bin.reserved_qty counts that line where it is written, so the store
+# //// sold the same units again. Read per Bin row `S` by both quantity queries below.
+HELD_FOR_ANOTHER_WAREHOUSE = """IFNULL((
+	select sum(E.reserved_qty - E.delivered_qty)
+	from `tabStock Reservation Entry` E
+	inner join `tabSales Order Item` L on L.name = E.voucher_detail_no
+	where E.docstatus = 1 and E.voucher_type = 'Sales Order' and E.status not in ('Delivered', 'Cancelled')
+		and E.item_code = S.item_code and E.warehouse = S.warehouse and L.warehouse != E.warehouse
+), 0)"""
+
+
 def get_web_item_qty_in_stock(item_code, item_warehouse_field, warehouse=None):
 	in_stock, stock_qty = 0, ""
 	# //// Neoffice — upstream unpacks the Item's row: an Item deleted while its Website Item stayed published gave
@@ -57,7 +69,9 @@ def get_web_item_qty_in_stock(item_code, item_warehouse_field, warehouse=None):
 			# //// Neoffice — reserved quantities deducted (see the block above).
 			stock_qty = frappe.db.sql(
 				"""
-				select (S.actual_qty - S.reserved_qty) / IFNULL(C.conversion_factor, 1)
+				select (S.actual_qty - S.reserved_qty - """
+				+ HELD_FOR_ANOTHER_WAREHOUSE  # //// Neoffice
+				+ """) / IFNULL(C.conversion_factor, 1)
 				from tabBin S
 				inner join `tabItem` I on S.item_code = I.Item_code
 				left join `tabUOM Conversion Detail` C on I.sales_uom = C.uom and C.parent = I.Item_code
@@ -103,7 +117,9 @@ def get_web_items_qty_in_stock(item_codes, warehouse):
 	for wh in warehouses:
 		rows = frappe.db.sql(
 			"""
-			select S.item_code, (S.actual_qty - S.reserved_qty) / IFNULL(C.conversion_factor, 1)
+			select S.item_code, (S.actual_qty - S.reserved_qty - """
+			+ HELD_FOR_ANOTHER_WAREHOUSE  # //// Neoffice
+			+ """) / IFNULL(C.conversion_factor, 1)
 			from tabBin S
 			inner join `tabItem` I on S.item_code = I.item_code
 			left join `tabUOM Conversion Detail` C on I.sales_uom = C.uom and C.parent = I.item_code
