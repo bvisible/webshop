@@ -138,6 +138,9 @@ body.wsp-account {
 		overflow-wrap: anywhere;
 		@media (min-width: 768px) { font-size: 40px; }
 	}
+	// ... and for the title the chrome prints when a site still draws its band (the shop's rule for
+	// .webshop-page-title, extended to what Frappe and the theme print), as it did before the shell.
+	&:has(.site-page-header) :is(.my-account-header, .web-form-title, .page-card-head, .mrz-head .nb-title--lg),
 	&:has(.wsp-account-title) :is(.my-account-header, .web-form-title, .page-card-head, .mrz-head .nb-title--lg) {
 		display: none;
 	}
