@@ -179,6 +179,14 @@ body.wsp-account {
 		max-width: var(--container-width, 1280px);
 		margin-inline: auto;
 		padding: 40px var(--container-padding, 24px) 64px;
+		// The header narrows its gutter under 768px (-tablet) and 576px (-phone); a gutter of 64px on a 390px
+		// phone left the account 262px wide while the header's content ran 24 to 366 (the screen test of 17.12).
+		@media (max-width: 768px) {
+			padding-inline: var(--container-padding-tablet, 16px);
+		}
+		@media (max-width: 576px) {
+			padding-inline: var(--container-padding-phone, 16px);
+		}
 		> .row {
 			display: flex;
 			flex-wrap: nowrap;
