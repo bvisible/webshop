@@ -7,7 +7,9 @@
 // 2026-10-25. They share one rule now, written once here and scoped on `body.wsp-account`, which
 // update_website_context gives to the pages of the account and to no other:
 //
-//   - the chrome's title band is the page's title: a page does not say it a second time;
+//   - one shell: the site's container, a menu column, the title first in the content column (17.12.2026: the
+//     chrome's title band and the breadcrumb are not drawn on these pages; the title sits beside the menu, as the
+//     shop's own account pages do);
 //   - a surface is the chrome's surface: its ground, its line, its corner;
 //   - a section title is the chrome's heading font, at one size;
 //   - an action is the shop's button (webshop_buttons.scss), whoever drew it;
@@ -117,11 +119,26 @@ body.wsp-account {
 	.web-list-item { margin-bottom: 8px; }
 
 	// ---- titles ------------------------------------------------------------------------------
-	// The page's own title steps aside when the chrome prints one (the shop's rule for
-	// .webshop-page-title, extended to what Frappe and the theme print: the account's headings,
-	// the web form's title — its status and actions stay — the password card's heading, the
-	// bookings' page heading). A site with no title band keeps them.
-	&:has(.site-page-header) :is(.my-account-header, .web-form-title, .page-card-head, .mrz-head .nb-title--lg) {
+	// One title, in the content column, beside the menu (web.html prints it from the page's title; the portal
+	// lists also print one, as .my-account-header, which is then hidden): the same on every entry, in the site's
+	// body font, at the size and weight of the shop's own pages (commera's account_shell). The band above the
+	// page is gone (17.12.2026), so a page that prints a title of its own as well (the list's, the web form's,
+	// the password card's heading, the bookings' page heading) steps aside for it.
+	.wsp-account-title,
+	.my-account-header,
+	.page-header > :is(h1, h2, h3):first-child {
+		margin: 0 0 24px;
+		padding: 0;
+		font-family: var(--body-font, inherit);
+		font-size: 28px;
+		font-weight: 500;
+		line-height: 1.25;
+		letter-spacing: -0.025em;
+		color: var(--wsh-text);
+		overflow-wrap: anywhere;
+		@media (min-width: 768px) { font-size: 40px; }
+	}
+	&:has(.wsp-account-title) :is(.my-account-header, .web-form-title, .page-card-head, .mrz-head .nb-title--lg) {
 		display: none;
 	}
 	// a section title: the chrome's heading font, one size
@@ -151,12 +168,189 @@ body.wsp-account {
 	}
 	.btn.btn-sm { border-radius: var(--wsh-radius); }
 
-	// ---- the menu: one line per entry --------------------------------------------------------
-	.web-sidebar .sidebar-item a {
-		display: block;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
+	// ---- the shell -----------------------------------------------------------------------------
+	// Frappe draws `.container > .row > .sidebar-column + .main-column`. That frame is the site's, and the
+	// shop's own account pages draw the same one (commera's account_shell): the header reads
+	// --container-width and --container-padding (Builder; 1280px and 24px when nothing says otherwise), so
+	// this does too; the menu is a column of 12rem, the content the rest, 32px apart, the whole stacked
+	// under 768px (17.12.2026). The screen test scenarios/account-one-shell.mjs compares every entry with
+	// the header's own content box, so nothing here knows a width.
+	> .container {
+		max-width: var(--container-width, 1280px);
+		margin-inline: auto;
+		padding: 40px var(--container-padding, 24px) 64px;
+		> .row {
+			display: flex;
+			flex-wrap: nowrap;
+			gap: 32px;
+			margin: 0;
+		}
+		.sidebar-column,
+		.main-column {
+			padding: 0;
+		}
+		.sidebar-column {
+			flex: 0 0 192px;
+			width: 192px;
+			max-width: 192px;
+		}
+		.main-column {
+			flex: 1 1 0;
+			width: auto;
+			max-width: none;
+			min-width: 0;
+		}
+		.page-content-wrapper {
+			margin: 0;
+			padding: 0;
+		}
+		// the page's own containers are the column, not a second frame inside it. Bootstrap's `.my-4` is
+		// `!important` (and its margin collapsed with the wrapper's own 32 px, which put every portal title
+		// 32 px under the menu's top): this rule has to be as hard as that one.
+		.main-column main.container,
+		.page_content > .container {
+			max-width: none;
+			margin: 0 !important;
+			padding: 0;
+		}
+		// a document's page (a quote, an invoice, an order of the portal) is #page-order, and ERPNext's own sheet pads its
+		// container by 1.25rem with an id in the selector (erpnext-web.bundle): say it again, with the body's class on top
+		#page-order .main-column .page-content-wrapper .container.my-4 {
+			padding: 0;
+		}
+		// and a document's page centres its title against its actions: the title starts at the top
+		.page-header-wrapper {
+			align-items: flex-start;
+		}
+		// its actions (the « Actions » menu, « Pay ») are ONE row at the right, as the order's: Bootstrap's row wrapped them
+		.page-header-actions-block > .row {
+			display: flex;
+			flex-wrap: nowrap;
+			align-items: center;
+			justify-content: flex-end;
+			gap: 12px;
+			margin: 0;
+			> * {
+				flex: 0 0 auto;
+				width: auto;
+				max-width: none;
+				margin: 0;
+				padding: 0;
+				white-space: nowrap;
+			}
+		}
+		// ERPNext's sheet draws its table rules 15 px beyond the column (a negative row margin, the columns padded to make it up):
+		// its rows stop at the column, and the text stays where it was
+		#page-order .order-container .row {
+			margin-inline: 0;
+			> [class*="col-"] {
+				padding-inline: 0;
+			}
+		}
+		// on a phone the actions go under the title: a title next to them broke « QUO-0001 » over two lines
+		@media (max-width: 767.98px) {
+			.page-header-wrapper {
+				flex-direction: column;
+				gap: 12px;
+			}
+			.page-header-actions-block > .row {
+				justify-content: flex-start;
+			}
+		}
+	}
+	@media (max-width: 767.98px) {
+		> .container {
+			padding-top: 24px;
+			> .row {
+				flex-direction: column;
+				gap: 16px;
+			}
+			.sidebar-column,
+			.main-column {
+				flex: 0 0 auto;
+				width: 100%;
+				max-width: 100%;
+			}
+		}
+	}
+
+	// ---- the menu: one line per entry, the shop's own (a flat column, the page's entry on a grey pill) --
+	.web-sidebar {
+		// Frappe pads the sidebar by 2rem (and makes it sticky at 0): the first entry starts where the title starts, as the shop's menu does
+		padding-top: 0;
+		ul {
+			display: flex;
+			flex-direction: column;
+			gap: 4px;
+			margin: 0;
+			padding: 0;
+			list-style: none;
+		}
+		.sidebar-items {
+			display: flex;
+			flex-direction: column;
+			gap: 4px;
+		}
+		.sidebar-item a {
+			display: flex;
+			align-items: center;
+			min-height: 40px;
+			// Frappe's own rule puts 0.25rem above every entry but the first, on top of the list's gap: the entries sit 4 px apart
+			margin: 0;
+			padding: 0 14px;
+			overflow: hidden;
+			border-radius: calc(0.5rem * var(--corner-scale, 1));
+			color: var(--wsh-text);
+			font-size: 15px;
+			line-height: 1.35;
+			letter-spacing: 0.02em;
+			text-decoration: none;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+			&:hover {
+				background-color: var(--wsh-surface-muted);
+			}
+			&.active {
+				background-color: var(--wsh-surface-muted);
+				font-weight: 500;
+			}
+		}
+	}
+
+	// ---- lists: a stack of full-width cards, the shop's order list (a row, its status as a pill, its total) --
+	// the second selector is Frappe's own `.website-list .result .transaction-list-item`, which sets a 4 px corner
+	// and is as heavy as `.web-list-item` scoped on the body: the card says it again, one class heavier
+	.web-list-item,
+	.website-list .result .transaction-list-item {
+		margin: 0 0 12px;
+		padding: 20px;
+		border-radius: calc(1rem * var(--corner-scale, 1));
+		.row {
+			display: flex;
+			flex-wrap: nowrap;
+			align-items: center;
+			gap: 16px;
+			margin: 0;
+			> [class*="col-"] {
+				flex: 1 1 0;
+				width: auto;
+				max-width: none;
+				min-width: 0;
+				padding: 0;
+			}
+			> [class*="col-"]:last-child {
+				flex: 0 0 auto;
+				white-space: nowrap;
+				text-align: right;
+			}
+		}
+		// a row says all it has to say: nothing is cut to « TP-Link Access … »
+		.ellipsis {
+			max-width: none;
+			overflow: visible;
+			text-overflow: clip;
+			white-space: normal;
+		}
 	}
 
 	// ---- the menu's button on a phone --------------------------------------------------------

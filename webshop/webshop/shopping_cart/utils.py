@@ -70,6 +70,27 @@ def update_website_context(context):
 
 		give_the_account_its_menu(context)
 
+		# //// Neoffice — and ONE shell for the account (17.12.2026): the same menu, title, width and cards on every
+		# //// entry, whoever serves the page (this app, ERPNext's portal lists, the theme's support and bookings, the
+		# //// activity app's projects) and whether or not the company sells online. The shop's own pages draw the same
+		# //// shell (commera's account_shell macro) and are not served here. The page has no title band above it and no
+		# //// breadcrumb (Builder reads show_page_header, Frappe's breadcrumbs read no_breadcrumbs): its title is the first
+		# //// thing of its content column, beside the menu (web.html prints it from the page's title when account_shell is set).
+		# //// Neoffice — a visitor has no menu there (the quick order is open to some): his page keeps the band it had
+		if frappe.session.user != "Guest":
+			set_the_account_title(context)
+
+
+def set_the_account_title(context) -> None:
+	"""Take the title band and the breadcrumb off a page of the account, and tell web.html to print its title.
+
+	The title itself is not read here: a page of the portal gets it from a comment of its template, after this hook has
+	run (frappe's TemplatePage.set_properties_from_source), so web.html prints it when it draws the page.
+	"""
+	context["show_page_header"] = False
+	context["no_breadcrumbs"] = 1
+	context["account_shell"] = 1
+
 
 # //// Neoffice — added (2026-09-14), see update_website_context.
 # //// Neoffice — "addresses" too: the shop's own address page (/my_addresses) and the checkout
@@ -97,6 +118,8 @@ ACCOUNT_PAGES = (
 	"my-requests",
 	"my-bookings",
 	"my-projects",
+	# //// Neoffice — the quick order: an entry of the account's menu like the others, drawn in its shell (17.12.2026)
+	"quick-order",
 )
 
 

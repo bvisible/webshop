@@ -1,0 +1,95 @@
+{# //// Neoffice — added file: a copy of frappe's templates/includes/web_sidebar.html (webshop's web.html includes it), with one
+     change: the entry of a list stays marked on the page of one of its documents (/quotations/DEVIS-1 keeps « Quotations »
+     marked), in the template and in its script below (17.12.2026). Frappe's own file marks only the exact address. Rebase on
+     frappe's file at each upstream merge: the two changes carry their own //// marker. #}
+{% macro render_sidebar_item(item) %}
+<li class="{{ 'sidebar-group' if item.group_title else 'sidebar-item' }}">
+	{%- if item.group_title -%}
+
+	<h6>{{ _(item.group_title) }}</h6>
+	{{ render_sidebar_items(item.group_items) }}
+
+	{%- else -%}
+
+	{% if item.type != 'input' %}
+	{%- set item_route = item.route[1:] if item.route[0] == '/' else item.route -%}
+	{# //// Neoffice — the entry of a page BELOW its route is the active one too (an order, a quote, an invoice
+	     opened from its list): the customer's account keeps the entry marked on the page of one document.
+	     Same rule as the script below. (17.12.2026) #}
+	<a href="{{ item.route }}" class="{{ 'active' if pathname == item_route or (item_route and pathname.startswith(item_route ~ '/')) else '' }}"
+		{% if item.target %}target="{{ item.target }}" {% endif %}>
+		{{ _(item.title) or _(item.label) }}
+	</a>
+	{% else %}
+	<form action='{{ item.route }}' class="mr-4">
+		<input name='q' class='form-control' type='text' style="outline: none"
+			placeholder="{{ _(item.title) or _(item.label) }}">
+	</form>
+	{% endif %}
+
+	{%- endif -%}
+</li>
+{% endmacro %}
+
+{% macro render_sidebar_items(items) %}
+{%- if items | len > 0 -%}
+<ul class="list-unstyled">
+	{% for item in items -%}
+	{{ render_sidebar_item(item) }}
+	{%- endfor %}
+</ul>
+{%- endif -%}
+{% endmacro %}
+
+{% macro my_account() %}
+{% if frappe.user != 'Guest' %}
+<ul class="list-unstyled">
+	<li class="sidebar-item">
+		<a href="/me">{{ _("My Account") }}</a>
+	</li>
+</ul>
+{% endif %}
+{% endmacro %}
+
+<div class="web-sidebar">
+	{% if sidebar_title %}
+	<li class="title">
+		{{ _(sidebar_title) }}
+	</li>
+	{% endif %}
+	<div class="sidebar-items">
+		{{ render_sidebar_items(sidebar_items) }}
+		{{ my_account() }}
+	</div>
+</div>
+
+<script>
+	frappe.ready(function () {
+		$('.sidebar-item a').each(function (index) {
+			const active_class = 'active'
+			const non_active_class = ''
+			let page_href = window.location.href;
+			if (page_href.indexOf('#') !== -1) {
+				page_href = page_href.slice(0, page_href.indexOf('#'));
+			}
+			//// Neoffice — the entry of the list is the active one on the page of one of its documents too
+			//// (/quotations/DEVIS-1 keeps « Quotations » marked), as the template above does (17.12.2026)
+			const own_route = new URL(this.href, window.location.origin).pathname.replace(/\/$/, '');
+			if (this.href.trim() == page_href || (own_route && window.location.pathname.startsWith(own_route + '/'))) {
+				$(this).removeClass(non_active_class).addClass(active_class);
+			} else {
+				$(this).removeClass(active_class).addClass(non_active_class);
+			}
+		});
+
+		// scroll the active sidebar item into view
+		let active_sidebar_item = $('.sidebar-item a.active');
+		if (active_sidebar_item.length > 0) {
+			active_sidebar_item.get(0)
+				//// Neoffice — "nearest", not "center": centering the marked entry scrolled the WHOLE page by the height the entry
+				//// sat under the middle of the window (the 7th entry of the menu: 43 px), so the account's entries did not start at
+				//// the same place on screen. The menu is a plain list, nothing in it scrolls (17.12.2026)
+				.scrollIntoView({behavior: "auto", block: "nearest", inline: "nearest"});
+		}
+	});
+</script>

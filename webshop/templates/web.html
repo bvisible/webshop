@@ -34,7 +34,13 @@
 	<main class="{% if not full_width %}container my-4{% endif %}">
 		<div class="page-header-wrapper">
 			<div class="page-header">
-				{% block header %}{% endblock %}
+				{# //// Neoffice — the customer's account prints its title here, in its content column, beside the menu (17.12.2026).
+				     update_website_context sets account_shell on the pages of the account and webshop_account.scss draws the
+				     title: the band above the page does not exist on those pages any more, so that every entry of the menu has
+				     the same top whoever serves it. The title is read here, when the page is drawn: a page of the portal gets it
+				     from a comment of its template after the hooks have run, or from its own `title` block. A page that prints
+				     its own title in this block keeps it; a title that carries markup is a page's own composition. #}
+				{% block header %}{% set account_heading = account_title or page_header_title or title or (self.title() | striptags | trim if self.title is defined else "") %}{% if account_shell and account_heading and "<" not in account_heading %}<h1 class="wsp-account-title">{{ _(account_heading) | e }}</h1>{% endif %}{% endblock %}
 			</div>
 
 			{% if self.header_actions() %}

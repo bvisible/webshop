@@ -5,7 +5,7 @@
 {% extends "templates/web.html" %}
 
 {% block title %}{{ _("Quick order") }}{% endblock %}
-{% block header %}{% endblock %}
+{# //// Neoffice — no empty `header` block here any more (17.12.2026): the quick order is a page of the account, and web.html prints the title of the account's pages in that block. #}
 
 {% block page_content %}
 <div class="container my-4 wsh-qo-page">
