@@ -48,12 +48,15 @@
 		{% set merged = namespace(done=false) %}
 		{% for row in ns.rows %}
 			{% if row.key == key.v %}
-				{% if row.update({"amount": row.amount + d.base_tax_amount}) %}{% endif %}
+				{#- //// Neoffice — tax_amount (the order's currency), not base_tax_amount (the company's): an order in dollars printed its
+				//// tax rows in francs under a total in dollars, and the rows did not add up to it (18.12.2026). -#}
+				{% if row.update({"amount": row.amount + d.tax_amount}) %}{% endif %}
 				{% set merged.done = true %}
 			{% endif %}
 		{% endfor %}
 		{% if not merged.done %}
-			{% if ns.rows.append({"key": key.v, "label": clean.label, "amount": d.base_tax_amount}) %}{% endif %}
+			{# //// Neoffice — tax_amount too (the order's currency, see the merge above). #}
+			{% if ns.rows.append({"key": key.v, "label": clean.label, "amount": d.tax_amount}) %}{% endif %}
 		{% endif %}
 	{% endif %}
 {% endfor %}

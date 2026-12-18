@@ -12,6 +12,9 @@ from webshop.webshop.doctype.webshop_settings.webshop_settings import show_attac
 # //// Neoffice — see get_context.
 from webshop.webshop.shopping_cart import pending_order
 
+# //// Neoffice — see get_context (the words of a description, the state of a document).
+from webshop.webshop.utils.portal_rows import plain_text, portal_status
+
 
 # //// Neoffice — added function (no upstream equivalent). The page offered "Pay" whatever the state of the
 # //// document, and make_payment_request raised the request: a customer could pay an order the shop had
@@ -25,6 +28,15 @@ def can_be_paid(doc):
 	)
 
 
+# //// Neoffice — added function (no upstream equivalent): what the Pay button of the sheet charges, said once for the button and
+# //// for the rule that shows it (18.12.2026). An invoice asks what is left to pay; an order, its rounded total less the advance
+# //// already paid (erpnext's get_amount), not the grand total this button used to print (11.22 under a button that charged 11.20).
+def amount_to_pay(doc):
+	if doc.doctype == "Sales Invoice":
+		return doc.get("outstanding_amount") or 0
+	return (doc.get("rounded_total") or doc.get("grand_total") or 0) - (doc.get("advance_paid") or 0)
+
+
 def get_context(context):
 	context.body_class = "product-page"  # //// Neoffice — the shop's ground (webshop_ground.scss)
 	context.no_cache = 1
@@ -34,6 +46,9 @@ def get_context(context):
 	from webshop.webshop.utils.localized import localize_lines
 
 	localize_lines(context.doc)
+	# //// Neoffice — a description as the words it says, not as markdown (portal_rows.plain_text).
+	for line in context.doc.get("items") or []:
+		line.plain_description = plain_text(line.get("display_description") or line.get("description"))
 	# //// Neoffice — the placeholder order a card payment is raised on (pending_order.py) is no order yet: it has no
 	# //// page, whoever asks (its "Pay" button would raise a second payment on the cart's behalf). Judged on the name
 	# //// of the document LOADED: the database finds `pending-qtn-1` or an accented spelling as it finds the real name.
@@ -41,6 +56,9 @@ def get_context(context):
 		raise frappe.DoesNotExistError
 	if hasattr(context.doc, "set_indicator"):
 		context.doc.set_indicator()
+	# //// Neoffice — the state the card of the list says (portal_rows.portal_status): the sheet read set_indicator() alone and said
+	# //// « Unpaid » of a cancelled or a partly paid invoice, and the card said « Cancelled » or « Partly Paid ».
+	context.status = portal_status(context.doc)
 
 	if show_attachments():
 		context.attachments = get_attachments(frappe.form_dict.doctype, frappe.form_dict.name)
@@ -80,11 +98,9 @@ def get_context(context):
 
 	# //// Neoffice — the button's one rule, said once here (order.html reads it): an order or an invoice that can be paid
 	# //// (can_be_paid), when the shop takes payments, and an invoice with something left to pay.
-	context.show_pay_button = bool(
-		context.enabled_checkout
-		and can_be_paid(context.doc)
-		and (context.doc.doctype != "Sales Invoice" or context.doc.outstanding_amount > 0)
-	)
+	# //// Neoffice — and something to pay: an order of 0 offered « Pay CHF 0.00 » (18.12.2026).
+	context.pay_amount = amount_to_pay(context.doc)
+	context.show_pay_button = bool(context.enabled_checkout and can_be_paid(context.doc) and context.pay_amount > 0)
 
 	# //// Neoffice — the rest of the loyalty reading went too (see the note above show_pay_button).
 	# show Make Purchase Invoice button based on permission

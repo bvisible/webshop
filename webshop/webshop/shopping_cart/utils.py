@@ -120,6 +120,10 @@ ACCOUNT_PAGES = (
 	"my-projects",
 	# //// Neoffice — the quick order: an entry of the account's menu like the others, drawn in its shell (17.12.2026)
 	"quick-order",
+	# //// Neoffice — the sheet of a document asked for by its address (`/order?doctype=…&name=…`), the page every quote, order and
+	# //// invoice of the portal is drawn by: it came out in the browser's own styles, a picture at full size and buttons glued
+	# //// together, when it was not reached through a list's route (18.12.2026).
+	"order",
 )
 
 

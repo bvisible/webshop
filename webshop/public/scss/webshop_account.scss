@@ -365,6 +365,23 @@ body.wsp-account {
 	.page_content :is(.nb, .mp) {
 		max-width: none;
 	}
+	// the project card's title is the support card's: the body face, not the serif the activity app gives its h2; and a title of
+	// one long word (a reference, an address) wraps instead of pushing the page sideways on a phone
+	.mp-card {
+		min-width: 0;
+		.mp-head h2 {
+			font-family: var(--body-font, inherit);
+			font-weight: 600;
+			overflow-wrap: anywhere;
+		}
+		:is(.mp-diary, .mp-next, .mp-links) {
+			overflow-wrap: anywhere;
+		}
+	}
+	:is(.sup-row, .mrz-card) {
+		min-width: 0;
+		overflow-wrap: anywhere;
+	}
 	// the quick order's recap floated on a shadow: a card is a line and a corner here too
 	.wsh-qo__recap {
 		box-shadow: none;
@@ -375,9 +392,19 @@ body.wsp-account {
 	// chevron: the shop's order list. One line each: a document of 200 lines is as tall as one of two (the card used to print
 	// every name of every line, and the stylesheet unfolded them).
 	.wsp-doc-card {
+		position: relative;
 		display: flex;
 		align-items: center;
 		gap: 16px;
+		// the card is one link (the stretched `.transaction-item-link`, ERPNext's `outline: none; opacity: 0`): it shows where the
+		// keyboard is by a ring round the whole card, not by nothing
+		&:has(.transaction-item-link:focus-visible) {
+			outline: 2px solid var(--wsh-text);
+			outline-offset: 2px;
+		}
+		.transaction-item-link {
+			outline: none;
+		}
 		.wsp-doc-card-main {
 			display: flex;
 			flex: 1 1 0;
@@ -702,6 +729,19 @@ body.wsp-account {
 			font-size: inherit;
 			line-height: inherit;
 			color: inherit;
+		}
+		// a title in the terms is bold at the terms' size (the site's h2 is 36 px), and a size pasted into the rich text (inline
+		// `font-size: 40px`) is not followed
+		:is(h1, h2, h3, h4, h5, h6) {
+			margin: 12px 0 4px;
+			font-family: inherit;
+			font-size: inherit !important;
+			font-weight: 600;
+			line-height: inherit;
+			color: var(--wsh-text);
+		}
+		* {
+			font-size: inherit !important;
 		}
 	}
 
