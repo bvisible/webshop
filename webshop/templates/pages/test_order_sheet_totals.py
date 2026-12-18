@@ -2,6 +2,8 @@
 # //// rule of its payment button (order.can_be_paid), read as a customer reads them: what each row says and how the rows
 # //// add up. Plain documents rendered through the real template, no database row.
 
+import re
+
 import frappe
 from frappe.tests.utils import FrappeTestCase
 from frappe.utils import flt, fmt_money
@@ -36,7 +38,26 @@ def render(doc):
 
 
 def amount(text):
-	return flt(text.replace("’", "").replace("'", "").replace("\xa0", "").replace("CHF", "").replace("$", "").strip())
+	# the number in a formatted amount, whatever the currency symbol (« CHF », « Fr. » with its full stop, « $ ») and the grouping
+	# mark of the site (the CI's site is not the clone's: its first run read « Fr. 11.20 » as 0)
+	digits = re.sub(r"[’',\u202f\xa0 ]", "", text)
+	found = re.search(r"-?\d+(?:\.\d+)?", digits)
+	return flt(found.group(0)) if found else 0.0
+
+
+class TestTheAmountReader(FrappeTestCase):
+	def test_it_reads_the_number_whatever_the_symbol_and_the_grouping(self):
+		# the CI's first run read « Fr. 11.20 » as 0 (the symbol's full stop): the reader of the totals cannot depend on the site
+		for text, expected in (
+			("CHF 11.20", 11.2),
+			("Fr. 11.20", 11.2),
+			("11.20 CHF", 11.2),
+			("$ 8.22", 8.22),
+			("CHF\u202f1’234.50", 1234.5),
+			("CHF 1,234.50", 1234.5),
+			("CHF -0.02", -0.02),
+		):
+			self.assertEqual(amount(text), expected, text)
 
 
 class TestTheTotalsCardOfASheet(FrappeTestCase):
