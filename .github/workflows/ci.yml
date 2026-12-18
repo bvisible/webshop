@@ -322,6 +322,9 @@ jobs:
           # //// filter (maintenance#3343, #3344, #3346): four files no step ran yet.
           # //// Neoffice — a card the shop sold goes with its sale (maintenance#2816): cancelled or returned, the
           # //// invoice takes the card back, played through the invoice's own hooks on the same small shop.
+          # //// Neoffice — the sheet of a quote, an order and an invoice and the card of a list (test_account_documents, 18.12.2026):
+          # //// reads the template, the style sheet and the row builder, needs no site. It replaces test_order_page_lets_the_staff_in:
+          # //// the loyalty redemption factor that file tested left the order page (points are used at the checkout only).
           for m in \
             webshop.controllers.test_payment_handler \
             webshop.controllers.test_payment_mode_enabled \
@@ -395,7 +398,7 @@ jobs:
             webshop.webshop.seo.test_listing_ssr \
             webshop.webshop.tests.test_public_settings \
             webshop.webshop.tests.test_payment_references \
-            webshop.webshop.tests.test_order_page_lets_the_staff_in \
+            webshop.webshop.tests.test_account_documents \
             webshop.webshop.seo.feeds.test_google_feed \
             webshop.webshop.product_data_engine.test_brand_pages \
             webshop.webshop.product_data_engine.test_listing_scope \
