@@ -75,6 +75,8 @@ class TestTheSheetOfADocument(FrappeTestCase):
 		page = read("templates", "pages", "order.html")
 		self.assertIn("rounded_total", page)
 		self.assertIn("advance_paid", page)
+		# an invoice's button says its amount like an order's (« Payer CHF 11.20 »), with the currency
+		self.assertIn("webshop_fmt_money(doc.outstanding_amount", page)
 		taxes = read("templates", "includes", "order", "order_taxes.html")
 		self.assertIn("rounding_adjustment", taxes)
 		self.assertIn("rounded_total", taxes)

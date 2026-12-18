@@ -57,7 +57,8 @@
 					{#- //// Neoffice — on an invoice the button must offer what is left to pay, not the grand total: a partly paid
 					//// invoice asked for the whole amount again (149f46beec, 2025-11-27). -#}
 					{%- if doc.doctype == "Sales Invoice" and doc.outstanding_amount > 0 -%}
-						{{ _("Pay") }} {{ doc.get_formatted("outstanding_amount") }}
+						{#- //// Neoffice — said like the order's button (« Payer CHF 11.20 »), with the currency, as the shop's own fiche says it. -#}
+						{{ _("Pay") }} {{ webshop_fmt_money(doc.outstanding_amount, currency=doc.currency) }}
 					{%- else -%}
 						{#- //// Neoffice — an order is charged its rounded total less the advance already paid (erpnext's get_amount),
 						//// not the grand total this button used to print: 11.22 under a button that charged 11.20. -#}
