@@ -59,7 +59,10 @@
 					{%- if doc.doctype == "Sales Invoice" and doc.outstanding_amount > 0 -%}
 						{{ _("Pay") }} {{ doc.get_formatted("outstanding_amount") }}
 					{%- else -%}
-						{{ _("Pay") }} {{ doc.get_formatted("grand_total") }}
+						{#- //// Neoffice — an order is charged its rounded total less the advance already paid (erpnext's get_amount),
+						//// not the grand total this button used to print: 11.22 under a button that charged 11.20. -#}
+						{%- set pay_total = (doc.get("rounded_total") or doc.grand_total) - (doc.get("advance_paid") or 0) -%}
+						{{ _("Pay") }} {{ webshop_fmt_money(pay_total, currency=doc.currency) }}
 					{%- endif -%}
 				</button>
 			</form>
@@ -102,7 +105,8 @@
 					{#- //// Neoffice — multilingual lot 5: the product's name and short text in the language of the page when it has
 					//// one (localize_lines). The line is named by its name; the code is under it. -#}
 					{%- set line_name = d.get("display_name") or d.item_name or d.item_code %}
-					{%- set line_text = html2text(d.get("display_description") or d.description or "") | truncate(140) %}
+					{#- //// Neoffice — trimmed: html2text ends its text with a line break, so a description that says the name was not the name. -#}
+					{%- set line_text = html2text(d.get("display_description") or d.description or "") | trim %}
 					<li class="wsp-doc-line">
 						<div class="wsp-doc-line-image">
 							{%- if d.thumbnail or d.image %}
@@ -117,7 +121,8 @@
 								<div class="wsp-doc-line-sub">{{ d.item_code | e }}</div>
 							{%- endif %}
 							{%- if line_text and line_text != line_name %}
-								<div class="wsp-doc-line-text">{{ line_text | e }}</div>
+								{#- //// Neoffice — cut to 140 characters here, after the comparison with the name (it was cut before it). -#}
+								<div class="wsp-doc-line-text">{{ line_text | truncate(140) | e }}</div>
 							{%- endif %}
 						</div>
 						<div class="wsp-doc-line-qty">

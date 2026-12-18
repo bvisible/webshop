@@ -97,8 +97,13 @@
 	{% endif %}
 {% endif %}
 
-{# //// Neoffice — the grand total, set apart. #}
-{{ line(_("Grand Total"), doc.get_formatted("grand_total"), "wsp-doc-total") }}
+{# //// Neoffice — the grand total, set apart: the rounded one, with its rounding row, when the document has one (the total that
+//// the order's payment request charges and that the shop's own sheet of the same order says; this sheet said 11.22 for 11.20). #}
+{% set rounded = not doc.get("disable_rounded_total") and doc.get("rounded_total") and doc.get("rounding_adjustment") %}
+{% if rounded %}
+	{{ line(_("Rounding Adjustment"), doc.get_formatted("rounding_adjustment")) }}
+{% endif %}
+{{ line(_("Grand Total"), doc.get_formatted("rounded_total" if rounded else "grand_total"), "wsp-doc-total") }}
 
 {# //// Neoffice — a gift card sold without VAT pays as a payment (maintenance#2639): the order keeps its full price, then says what the card paid and what is left to pay. #}
 {% if doc.doctype == 'Sales Order' and doc.get('gift_card_paid_amount') %}

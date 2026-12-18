@@ -69,6 +69,52 @@ class TestTheSheetOfADocument(FrappeTestCase):
 		taxes = read("templates", "includes", "order", "order_taxes.html")
 		self.assertIn("wsp-doc-total", taxes)
 
+	def test_the_button_and_the_totals_say_what_the_request_charges(self):
+		"""erpnext's get_amount asks for the rounded total less the advance: the sheet said the grand total (11.22 under a
+		button that charged 11.20) and showed no rounding row, while the shop's own sheet of the same order said 11.20."""
+		page = read("templates", "pages", "order.html")
+		self.assertIn("rounded_total", page)
+		self.assertIn("advance_paid", page)
+		taxes = read("templates", "includes", "order", "order_taxes.html")
+		self.assertIn("rounding_adjustment", taxes)
+		self.assertIn("rounded_total", taxes)
+
+	def test_a_description_that_says_the_name_is_not_printed_under_it(self):
+		"""html2text ends its text with a line break: the description « Salt » was not the name « Salt » and both were printed."""
+		page = read("templates", "pages", "order.html")
+		self.assertRegex(page, r"html2text\([^\n]*\)\s*\|\s*trim")
+
+	def test_the_terms_are_as_small_as_the_card_around_them(self):
+		scss = read("public", "scss", "webshop_account.scss")
+		terms = scss[scss.index(".wsp-doc-terms {") :]
+		self.assertIn(":is(p, .ql-editor)", terms[:700])
+		self.assertIn("font-size: inherit", terms[:700])
+
+
+class TestOneCardOnEveryList(FrappeTestCase):
+	"""The support request, the booking and the project are cards of the theme and of the activity app: they were drawn at the
+	site's small corner (4 px), at their own (14 px), and held to 820, 860 and 760 px, while the lists of the shop and of the ERP
+	were 16 px and the whole column; the quick order's recap floated on a shadow."""
+
+	def setUp(self):
+		self.scss = read("public", "scss", "webshop_account.scss")
+
+	def test_the_card_of_every_list_has_the_shops_corner_and_no_shadow(self):
+		start = self.scss.index(":is(.sup-row, .mrz-card, .mp-card) {")
+		declarations = self.scss[self.scss.index("{", start) + 1 : self.scss.index("}", start)]
+		self.assertIn("border-radius: calc(1rem * var(--corner-scale, 1))", declarations)
+		self.assertRegex(declarations, r"box-shadow:\s*none")
+
+	def test_the_card_of_every_list_has_the_whole_column(self):
+		start = self.scss.index(".page_content :is(.nb, .mp) {")
+		declarations = self.scss[self.scss.index("{", start) + 1 : self.scss.index("}", start)]
+		self.assertRegex(declarations, r"max-width:\s*none")
+
+	def test_the_quick_orders_recap_floats_on_no_shadow(self):
+		start = self.scss.index(".wsh-qo__recap {")
+		declarations = self.scss[self.scss.index("{", start) + 1 : self.scss.index("}", start)]
+		self.assertRegex(declarations, r"box-shadow:\s*none")
+
 
 class TestTheCardOfAList(FrappeTestCase):
 	def row(self, summary, **doc_values):

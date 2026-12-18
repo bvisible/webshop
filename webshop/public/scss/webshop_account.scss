@@ -354,6 +354,22 @@ body.wsp-account {
 		}
 	}
 
+	// ---- the same card on every list of the account (18.12.2026) -----------------------------------------------
+	// The support request, the booking and the project are cards of the theme and of the activity app: they were drawn at the site's
+	// small corner (4 px here) or at their own (14 px), and held to their own width (820, 860 and 760 px), while the shop's and the ERP's
+	// lists are 16 px and the whole column. One card: a line, the shop's corner, the whole column, no shadow.
+	:is(.sup-row, .mrz-card, .mp-card) {
+		border-radius: calc(1rem * var(--corner-scale, 1));
+		box-shadow: none;
+	}
+	.page_content :is(.nb, .mp) {
+		max-width: none;
+	}
+	// the quick order's recap floated on a shadow: a card is a line and a corner here too
+	.wsh-qo__recap {
+		box-shadow: none;
+	}
+
 	// ---- the card of a document in a list (templates/includes/transaction_row.html, 18.12.2026) -------------
 	// what the document is (its first items, and how many more there are), who it is (name, date), its status, its total and a
 	// chevron: the shop's order list. One line each: a document of 200 lines is as tall as one of two (the card used to print
@@ -676,6 +692,14 @@ body.wsp-account {
 		font-size: 13px;
 		line-height: 1.5;
 		color: var(--wsh-muted);
+		// the terms are a rich text (.ql-editor, a <p>) that the site's typography sets at its own 16 px, in ink
+		:is(p, .ql-editor) {
+			margin: 0 0 8px;
+			padding: 0;
+			font-size: inherit;
+			line-height: inherit;
+			color: inherit;
+		}
 	}
 
 	// ---- the menu's button on a phone --------------------------------------------------------
