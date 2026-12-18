@@ -1,14 +1,14 @@
+{#- //// Neoffice — the totals are rows of the sheet's card (18.12.2026): the label at the left, the amount at the right, the grand
+//// total set apart (`wsp-doc-total`). ERPNext's rows were `col-4 d-flex` blocks spaced by Bootstrap's `mt-5` and `pb-5`, both
+//// `!important`, in a column a third of the page wide. What is shown is unchanged: the net total, the tax rows cleaned and
+//// merged by rate, the coupon and the savings, the grand total, what a gift card paid and what is left. -#}
+{% macro line(label, value, extra="") -%}
+	<div class="wsp-doc-row {{ extra }}"><span class="wsp-doc-row-label">{{ label }}</span><span class="wsp-doc-row-value">{{ value }}</span></div>
+{%- endmacro %}
+
 {% if doc.taxes %}
-	<div class="w-100 order-taxes mt-5">
-		<div class="col-4 d-flex  border-btm pb-5">
-			<div class="item-grand-total col-8">
-				{{ _("Net Total") }}
-			</div>
-			<div class="item-grand-total col-4 text-right pr-0">
-				{{ doc.get_formatted("net_total") }}
-			</div>
-		</div>
-	</div>
+	{# //// Neoffice — the net total as a row of the totals card. #}
+	{{ line(_("Net Total"), doc.get_formatted("net_total")) }}
 {% endif %}
 
 {# //// Neoffice — the tax rows are cleaned and merged below. ▼▼▼ Same treatment as the #}
@@ -58,129 +58,50 @@
 	{% endif %}
 {% endfor %}
 {% for row in ns.rows %}
-	<div class="order-taxes w-100 mt-5">
-		<div class="col-4 d-flex  border-btm pb-5">
-			<div class="item-grand-total col-8">
-				{{ row.label }}
-			</div>
-			<div class="item-grand-total col-4 text-right pr-0">
-				{{ frappe.utils.fmt_money(row.amount, currency=doc.currency) }}
-			</div>
-		</div>
-	{# //// Neoffice — closes the merged-rows loop (see the block above). #}
-	</div>
+	{{ line(row.label, frappe.utils.fmt_money(row.amount, currency=doc.currency)) }}
+{# //// Neoffice — closes the merged-rows loop (see the block above). #}
 {% endfor %}
 
 {% if doc.doctype == 'Quotation' %}
 	{# //// Neoffice — a gift card is a coupon too, and its discount has to appear on the #}
 	{# //// order (618eedfdb8, 2025-03-24). #}
 	{% if doc.coupon_code or doc.gift_card_coupon %}
-		<div class="w-100 mt-5 order-taxes font-weight-bold">
-			<div class="col-4 d-flex  border-btm pb-5">
-				<div class="item-grand-total col-8">
-					{{ _("Savings") }}
-				</div>
-				<div class="item-grand-total col-4 text-right pr-0">
-					{% set tot_quotation_discount = [] %}
-					{%- for item in doc.items -%}
-						{% if tot_quotation_discount.append((((item.price_list_rate * item.qty)
-							* item.discount_percentage) / 100)) %}
-						{% endif %}
-					{% endfor %}
-					{# //// Neoffice — webshop_fmt_money instead of Frappe's get_formatted / fmt_money: it honours Webshop Settings.hide_currency_symbol_in_shop, so a shop selling in one currency does not repeat "CHF" on every line (0134ef756e, 2025-07-03). #}
-					{{ webshop_fmt_money((tot_quotation_discount | sum),currency=doc.currency) }} </div>
-			</div>
-		</div>
+		{% set tot_quotation_discount = [] %}
+		{%- for item in doc.items -%}
+			{% if tot_quotation_discount.append((((item.price_list_rate * item.qty)
+				* item.discount_percentage) / 100)) %}
+			{% endif %}
+		{% endfor %}
+		{# //// Neoffice — webshop_fmt_money instead of Frappe's get_formatted / fmt_money: it honours Webshop Settings.hide_currency_symbol_in_shop, so a shop selling in one currency does not repeat "CHF" on every line (0134ef756e, 2025-07-03). #}
+		{{ line(_("Savings"), webshop_fmt_money((tot_quotation_discount | sum), currency=doc.currency)) }}
 	{% endif %}
 {% endif %}
 
 {% if doc.doctype == 'Sales Order' %}
 	{# //// Neoffice — same as #4, for a Sales Order. #}
 	{% if doc.coupon_code or doc.gift_card_coupon %}
-		<div class="w-100 order-taxes mt-5">
-			<div class="col-4 d-flex  border-btm pb-5">
-				<div class="item-grand-total col-8">
-					{{ _("Total Amount") }}
-				</div>
-				<div class="item-grand-total col-4 text-right pr-0">
-					<span>
-						{% set total_amount = [] %}
-						{%- for item in doc.items -%}
-						{% if total_amount.append((item.price_list_rate * item.qty)) %}{% endif %}
-						{% endfor %}
-						{# //// Neoffice — webshop_fmt_money instead of Frappe's get_formatted / fmt_money: it honours Webshop Settings.hide_currency_symbol_in_shop, so a shop selling in one currency does not repeat "CHF" on every line (0134ef756e, 2025-07-03). #}
-						{{ webshop_fmt_money((total_amount | sum),currency=doc.currency) }}
-					</span>
-				</div>
-			</div>
-		</div>
-		<div class="order-taxes w-100 mt-5">
-			<div class="col-4 d-flex">
-				<div class="item-grand-total col-8">
-					{{ _("Applied Coupon Code") }}
-				</div>
-				<div class="item-grand-total col-4 text-right pr-0">
-					<span>
-						{%- for row in frappe.get_all(doctype="Coupon Code",
-						fields=["coupon_code"], filters={ "name":doc.coupon_code}) -%}
-							<span>{{ row.coupon_code }}</span>
-						{% endfor %}
-					</span>
-				</div>
-			</div>
-		</div>
-		<div class="order-taxes mt-5">
-			<div class="col-4 d-flex border-btm pb-5">
-				<div class="item-grand-total col-8">
-					{{ _("Savings") }}
-				</div>
-				<div class="item-grand-total col-4 text-right pr-0">
-					<span>
-						{% set tot_SO_discount = [] %}
-						{%- for item in doc.items -%}
-						{% if tot_SO_discount.append((((item.price_list_rate * item.qty)
-						* item.discount_percentage) / 100)) %}{% endif %}
-						{% endfor %}
-						{# //// Neoffice — webshop_fmt_money instead of Frappe's get_formatted / fmt_money: it honours Webshop Settings.hide_currency_symbol_in_shop, so a shop selling in one currency does not repeat "CHF" on every line (0134ef756e, 2025-07-03). #}
-						{{ webshop_fmt_money((tot_SO_discount | sum),currency=doc.currency) }}
-					</span>
-				</div>
-			</div>
-		</div>
+		{% set total_amount = [] %}
+		{%- for item in doc.items -%}
+			{% if total_amount.append((item.price_list_rate * item.qty)) %}{% endif %}
+		{% endfor %}
+		{% set tot_SO_discount = [] %}
+		{%- for item in doc.items -%}
+			{% if tot_SO_discount.append((((item.price_list_rate * item.qty)
+				* item.discount_percentage) / 100)) %}{% endif %}
+		{% endfor %}
+		{% set coupon_codes = frappe.get_all(doctype="Coupon Code", fields=["coupon_code"], filters={"name": doc.coupon_code}) | map(attribute="coupon_code") | join(", ") %}
+		{# //// Neoffice — webshop_fmt_money instead of Frappe's get_formatted / fmt_money: it honours Webshop Settings.hide_currency_symbol_in_shop, so a shop selling in one currency does not repeat "CHF" on every line (0134ef756e, 2025-07-03). #}
+		{{ line(_("Total Amount"), webshop_fmt_money((total_amount | sum), currency=doc.currency)) }}
+		{{ line(_("Applied Coupon Code"), coupon_codes | e) }}
+		{{ line(_("Savings"), webshop_fmt_money((tot_SO_discount | sum), currency=doc.currency)) }}
 	{% endif %}
 {% endif %}
 
-<div class="w-100 mt-5 order-taxes font-weight-bold">
-	<div class="col-4 d-flex">
-		<div class="item-grand-total col-8">
-			{{ _("Grand Total") }}
-		</div>
-		<div class="item-grand-total col-4 text-right pr-0">
-			{{ doc.get_formatted("grand_total") }}
-		</div>
-	</div>
-</div>
+{# //// Neoffice — the grand total, set apart. #}
+{{ line(_("Grand Total"), doc.get_formatted("grand_total"), "wsp-doc-total") }}
 
 {# //// Neoffice — a gift card sold without VAT pays as a payment (maintenance#2639): the order keeps its full price, then says what the card paid and what is left to pay. #}
 {% if doc.doctype == 'Sales Order' and doc.get('gift_card_paid_amount') %}
-	<div class="w-100 mt-5 order-taxes">
-		<div class="col-4 d-flex border-btm pb-5">
-			<div class="item-grand-total col-8">
-				{{ _("Paid by gift card") }}
-			</div>
-			<div class="item-grand-total col-4 text-right pr-0">
-				-{{ webshop_fmt_money(doc.gift_card_paid_amount, currency=doc.currency) }}
-			</div>
-		</div>
-	</div>
-	<div class="w-100 mt-5 order-taxes font-weight-bold">
-		<div class="col-4 d-flex">
-			<div class="item-grand-total col-8">
-				{{ _("Left to pay") }}
-			</div>
-			<div class="item-grand-total col-4 text-right pr-0">
-				{{ webshop_fmt_money(max(0, (doc.rounded_total or doc.grand_total) - doc.gift_card_paid_amount), currency=doc.currency) }}
-			</div>
-		</div>
-	</div>
+	{{ line(_("Paid by gift card"), "-" ~ webshop_fmt_money(doc.gift_card_paid_amount, currency=doc.currency)) }}
+	{{ line(_("Left to pay"), webshop_fmt_money(max(0, (doc.rounded_total or doc.grand_total) - doc.gift_card_paid_amount), currency=doc.currency), "wsp-doc-total") }}
 {% endif %}

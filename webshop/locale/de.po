@@ -8503,3 +8503,8 @@ msgstr "Ihr Konto ist eröffnet und Sie sind angemeldet."
 #: webshop/public/js/auth_dialog.js:766
 msgid "Your email is confirmed. Tell us your name to create your account."
 msgstr "Ihre E-Mail-Adresse ist bestätigt. Nennen Sie uns Ihren Namen, um Ihr Konto zu erstellen."
+
+#: webshop/templates/includes/transaction_row.html:14
+#, python-brace-format
+msgid "+ {0} more"
+msgstr "+ {0} weitere"

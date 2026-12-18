@@ -485,5 +485,8 @@ jinja = {
         # //// of content, then the interface's, then the name (utils/localized.py, multilingual lot 14).
         # //// The shop printed these through _() alone, so an added language never reached them.
         "webshop.webshop.utils.localized.webshop_label",
+		# //// Neoffice — the first two items of a document and how many more it has, for the card of the customer's lists
+		# //// (templates/includes/transaction_row.html, 18.12.2026). It answers only for the documents the session may read.
+		"webshop.webshop.utils.portal_rows.row_lines",
 	]
 }

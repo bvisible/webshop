@@ -1,5 +1,5 @@
+{# //// Neoffice — item_name_and_description, the table's name-and-description macro, is no longer imported: the sheet draws its lines itself (page_content below). #}
 {% extends "templates/web.html" %}
-{% from "webshop/templates/includes/order/order_macros.html" import item_name_and_description %}
 
 {% block breadcrumbs %}
 	{% include "templates/includes/breadcrumbs.html" %}
@@ -9,247 +9,152 @@
 	{{ doc.name }}
 {% endblock %}
 
+{#- //// Neoffice — the document's sheet, drawn like the shop's order sheet (18.12.2026): a back link, the title with its
+//// status, its date, its actions on ONE row (Pay, Print, Excel: no « Actions » menu), a rule, then two cards, the lines and
+//// the totals. ERPNext's page was one card with a shadow around the whole content (`#page-order … .container.my-4`), the
+//// lines as a table of codes, and, on an order, the entry of the loyalty points, which are used at the checkout and nowhere
+//// else. The rules of the page are kept: who may pay and when (can_be_paid, order.py), the CSRF form, the purchase invoice
+//// of a supplier's order, the export, the attachments, the terms. -#}
 {% block header %}
-	<h3 class="m-0">{{ doc.name }}</h3>
+	{%- if parents %}
+		<a class="wsp-doc-back" href="{{ url_prefix }}{{ parents[0].route | abs_url }}">‹ {{ _(parents[0].title or parents[0].label or "") }}</a>
+	{%- endif %}
+	<h3 class="wsp-doc-title">
+		<span class="wsp-doc-name">{{ doc.name | e }}</span>
+		<span class="indicator-pill {{ doc.indicator_color or ('blue' if doc.docstatus == 1 else 'darkgrey') }}">
+			{%- if doc.doctype == "Quotation" and not doc.docstatus -%}
+				{{ _("Pending") }}
+			{%- else -%}
+				{{ _(doc.get("indicator_title")) or _(doc.status) or _("Submitted") }}
+			{%- endif -%}
+		</span>
+	</h3>
+	{%- set party_name = doc.supplier_name if doc.doctype in ["Supplier Quotation", "Purchase Invoice", "Purchase Order"] else doc.customer_name %}
+	<p class="wsp-doc-meta">
+		{{- frappe.utils.format_date(doc.transaction_date or doc.posting_date, "medium") -}}
+		{%- if doc.valid_till %} · {{ _("Valid Till") }}: {{ frappe.utils.format_date(doc.valid_till, "medium") }}{% endif -%}
+		{%- if party_name %} · {{ party_name | e }}{% endif -%}
+		{%- if doc.contact_display and doc.contact_display != party_name %} · {{ doc.contact_display | e }}{% endif -%}
+	</p>
 {% endblock %}
 
 {% block header_actions %}
-	<div class="row">
-		<div class="dropdown">
-			<button class="btn btn-sm btn-secondary dropdown-toggle" data-toggle="dropdown" aria-expanded="false">
-				<span class="font-md">{{ _('Actions') }}</span>
-				<b class="caret"></b>
-			</button>
-			<ul class="dropdown-menu dropdown-menu-right" role="menu">
-				{% if doc.doctype == 'Purchase Order' and show_make_pi_button %}
-					{# //// Neoffice — a POST form with its CSRF token, not a GET link: erpnext v15.125.0 accepts #}
-					{# //// make_purchase_invoice_from_portal by POST only, so the link answered an error to the supplier #}
-					{# //// (neoffice-maintenance#2648). Same shape as erpnext's own order page since v15.125.0. #}
-					<form action="/api/method/erpnext.buying.doctype.purchase_order.purchase_order.make_purchase_invoice_from_portal" method="post">
-						<input type="hidden" name="csrf_token" value="{{ csrf_token | e }}">
-						<input type="hidden" name="purchase_order_name" value="{{ doc.name | e }}">
-						<button type="submit" class="dropdown-item" data-action="make_purchase_invoice">
-							{{ _("Make Purchase Invoice") }}
-						</button>
-					</form>
-				{% endif %}
-				<a class="dropdown-item"
-					href='/printview?doctype={{ doc.doctype}}&name={{ doc.name }}&format={{ print_format }}' target="_blank"
-					rel="noopener noreferrer">
-					{{ _("Print") }}
-				</a>
-				{# //// Neoffice — the order as a spreadsheet, for the customer's own systems #}
-				{# //// (utils/order_export.py). Same permission as this page. Label in English, #}
-				{# //// French in fr.po (it was written in French, 2026-09-26). #}
-				<a class="dropdown-item" id="download-order-xlsx"
-					href="/api/method/webshop.webshop.utils.order_export.download_order_xlsx?doctype={{ doc.doctype | urlencode }}&name={{ doc.name | urlencode }}">
-					{{ _("Download as Excel") }}
-				</a>
-			</ul>
-		</div>
-		<div class="form-column col-sm-6">
-			<div class="page-header-actions-block" data-html-block="header-actions">
-				<p>
-					{# //// Neoffice — the button stood on a cancelled or a closed order too. The rule of #}
-					{# //// can_be_paid (order.py), which refuses the request, read here from the document. #}
-					{% if enabled_checkout and doc.docstatus == 1
-						and doc.status not in ("Cancelled", "Closed")
-						and (doc.doctype != "Sales Invoice" or doc.outstanding_amount > 0) %}
-					{# //// Neoffice — the button calls the shop's own make_payment_request (order.py), not erpnext's: a customer has no right to create a Payment Request. #}
-					{# //// Neoffice — a POST form with its CSRF token, not a GET link (#2222): the link created a Payment Request for #}
-					{# //// whatever page sent a signed-in customer to it. Same shape as erpnext's order page since v15.124.4. #}
-					<form action="/api/method/webshop.templates.pages.order.make_payment_request" method="post" id="pay-for-order-form" style="display:inline">
-					<input type="hidden" name="csrf_token" value="{{ csrf_token | e }}">
-					<input type="hidden" name="dn" value="{{ doc.name | e }}">
-					<input type="hidden" name="dt" value="{{ doc.doctype | e }}">
-					<input type="hidden" name="submit_doc" value="1">
-					<input type="hidden" name="order_type" value="Shopping Cart">
-					<button type="submit"
-						class="btn btn-primary btn-sm" id="pay-for-order">
-						{# //// Neoffice — on an invoice the button must offer what is left to pay, not the #}
-						{# //// grand total: a partly paid invoice asked for the whole amount again #}
-						{# //// (149f46beec, 2025-11-27). #}
-						{# For Sales Invoice, show outstanding amount; for others show grand total #}
-						{% if doc.doctype == "Sales Invoice" and doc.outstanding_amount > 0 %}
-							{{ _("Pay") }} {{ doc.get_formatted("outstanding_amount") }}
-						{% else %}
-							{{ _("Pay") }} {{ doc.get_formatted("grand_total") }}
-						{% endif %}
-					</button>
-					{# //// Neoffice — end of the Pay form (#2222), was the end of a GET link. #}
-					</form>
-					{% endif %}
-				</p>
-			</div>
-		</div>
+	<div class="wsp-doc-actions">
+		{#- //// Neoffice — the button stood on a cancelled or a closed order too, and on a quotation (which the request
+		//// refuses). The rule is can_be_paid (order.py), read here as show_pay_button; an invoice also needs something left to
+		//// pay. -#}
+		{%- if show_pay_button %}
+			{#- //// Neoffice — the button calls the shop's own make_payment_request (order.py), not erpnext's: a customer has no right to create a Payment Request.
+			//// A POST form with its CSRF token, not a GET link (#2222): the link created a Payment Request for whatever page sent
+			//// a signed-in customer to it. Same shape as erpnext's order page since v15.124.4. -#}
+			<form class="wsp-doc-action" action="/api/method/webshop.templates.pages.order.make_payment_request" method="post" id="pay-for-order-form">
+				<input type="hidden" name="csrf_token" value="{{ csrf_token | e }}">
+				<input type="hidden" name="dn" value="{{ doc.name | e }}">
+				<input type="hidden" name="dt" value="{{ doc.doctype | e }}">
+				<input type="hidden" name="submit_doc" value="1">
+				<input type="hidden" name="order_type" value="Shopping Cart">
+				<button type="submit" class="wsp-doc-btn wsp-doc-btn--primary" id="pay-for-order">
+					{#- //// Neoffice — on an invoice the button must offer what is left to pay, not the grand total: a partly paid
+					//// invoice asked for the whole amount again (149f46beec, 2025-11-27). -#}
+					{%- if doc.doctype == "Sales Invoice" and doc.outstanding_amount > 0 -%}
+						{{ _("Pay") }} {{ doc.get_formatted("outstanding_amount") }}
+					{%- else -%}
+						{{ _("Pay") }} {{ doc.get_formatted("grand_total") }}
+					{%- endif -%}
+				</button>
+			</form>
+		{%- endif %}
+		{%- if doc.doctype == "Purchase Order" and show_make_pi_button %}
+			{#- //// Neoffice — a POST form with its CSRF token, not a GET link: erpnext v15.125.0 accepts
+			//// make_purchase_invoice_from_portal by POST only, so the link answered an error to the supplier
+			//// (neoffice-maintenance#2648). Same shape as erpnext's own order page since v15.125.0. -#}
+			<form class="wsp-doc-action" action="/api/method/erpnext.buying.doctype.purchase_order.purchase_order.make_purchase_invoice_from_portal" method="post">
+				<input type="hidden" name="csrf_token" value="{{ csrf_token | e }}">
+				<input type="hidden" name="purchase_order_name" value="{{ doc.name | e }}">
+				<button type="submit" class="wsp-doc-btn" data-action="make_purchase_invoice">{{ _("Make Purchase Invoice") }}</button>
+			</form>
+		{%- endif %}
+		<a class="wsp-doc-btn" href="/printview?doctype={{ doc.doctype | urlencode }}&name={{ doc.name | urlencode }}&format={{ print_format | urlencode }}"
+			target="_blank" rel="noopener noreferrer">{{ _("Print") }}</a>
+		{#- //// Neoffice — the order as a spreadsheet, for the customer's own systems (utils/order_export.py). Same permission
+		//// as this page. Label in English, French in fr.po (it was written in French, 2026-09-26). -#}
+		<a class="wsp-doc-btn" id="download-order-xlsx"
+			href="/api/method/webshop.webshop.utils.order_export.download_order_xlsx?doctype={{ doc.doctype | urlencode }}&name={{ doc.name | urlencode }}">{{ _("Download as Excel") }}</a>
 	</div>
 {% endblock %}
 
 {% block page_content %}
-	<div>
-		<div class="row transaction-subheading  mt-1">
-			<div class="col-6 text-muted small mt-1">
-				{{ frappe.utils.format_date(doc.transaction_date, 'medium') }}
-				{% if doc.valid_till %}
-					<p>
-						{{ _("Valid Till") }}: {{ frappe.utils.format_date(doc.valid_till, 'medium') }}
-					</p>
-				{% endif %}
-			</div>
-		</div>
-		<div class="row indicator-container mt-2">
-			<div class="col-10">
-				<span class="indicator-pill {{ doc.indicator_color or (" blue" if doc.docstatus==1 else "darkgrey" ) }}">
-					{% if doc.doctype == "Quotation" and not doc.docstatus %}
-						{{ _("Pending") }}
-					{% else %}
-						{{ _(doc.get('indicator_title')) or _(doc.status) or _("Submitted") }}
-					{% endif %}
-				</span>
-			</div>
-			<div class="text-right col-2">
-				{%- set party_name = doc.supplier_name if doc.doctype in ['Supplier Quotation', 'Purchase Invoice', 'Purchase
-				Order'] else doc.customer_name %}
-				<b>{{ party_name }}</b>
-
-				{% if doc.contact_display and doc.contact_display != party_name %}
-					<br>
-					{{ doc.contact_display }}
-				{% endif %}
-			</div>
-		</div>
-
-		{% if doc._header %}
-			{{ doc._header }}
-		{% endif %}
-
-		<div class="order-container mt-4">
-			<!-- items -->
-			<div class="w-100">
-				<div class="order-items order-item-header mb-1 row text-muted">
-					<span class="col-5">
-						{{ _("Item") }}
-					</span>
-					<span class="d-s-n col-3">
-						{{ _("Quantity") }}
-					</span>
-					<span class="col-2 pl-10">
-						{{ _("Rate") }}
-					</span>
-					<span class="col-2 text-right">
-						{{ _("Amount") }}
-					</span>
-				</div>
-				{% for d in doc.items %}
-				<div class="order-items row align-items-center">
-					<span class="order-item-name col-5 pr-0">
-						{{ item_name_and_description(d) }}
-					</span>
-
-					<span class="d-s-n col-3 pl-10">
-						{{ d.get_formatted("qty") }}
-					</span>
-					<span class="order-rate pl-4 col-2">
-						{{ d.get_formatted("rate") }}
-					</span>
-					<span class="col-2 text-right">
-						{{ d.get_formatted("amount") }}
-					</span>
-				</div>
-				{% endfor %}
-			</div>
-
-			<!-- taxes -->
-			<div class="">
-				{% include "webshop/templates/includes/order/order_taxes.html" %}
-			</div>
-		</div>
-	</div>
-
-	{# //// Neoffice — loyalty points are offered on a Sales Order only. On an invoice the #}
-	{# //// points were already booked when the order was placed, and the block let the #}
-	{# //// buyer spend them a second time (149f46beec, 2025-11-27). #}
-	{# Loyalty points only for Sales Order, not for Sales Invoice #}
-	{# //// Neoffice — the same test: the points are spent on that button, which order.js needs. #}
-	{% if enabled_checkout and doc.docstatus == 1 and doc.status not in ("Cancelled", "Closed")
-		and doc.doctype == "Sales Order" and doc.per_billed <= 0 %}
-		<div class="panel panel-default">
-			<div class="panel-collapse">
-				<div class="panel-body text-muted small">
-					<div class="row">
-						<div class="form-column col-sm-6">
-							{% if available_loyalty_points %}
-							<div class="panel-heading">
-								<div class="row">
-									<div class="form-column col-sm-6 address-title">
-										{# //// Neoffice — hardcoded English string wrapped in _() (RULE #00 / i18n). #}
-										<strong>{{ _("Loyalty Points") }}</strong>
-									</div>
-								</div>
-							</div>
-
-							<div class="form-group">
-								{# //// Neoffice — hardcoded English string wrapped in _(). #}
-								<div class="h6">{{ _("Enter Loyalty Points") }}</div>
-								<div class="control-input-wrapper">
-									<div class="control-input">
-										<input class="form-control" type="number" min="0"
-											max="{{ available_loyalty_points }}" id="loyalty-point-to-redeem">
-									</div>
-									{# //// Neoffice — hardcoded English string wrapped in _(). #}
-									<p class="help-box small text-muted d-none d-sm-block"> {{ _("Available Points") }}: {{
-										available_loyalty_points }} </p>
-								</div>
-							</div>
-							{% endif %}
-						</div>
-					</div>
-				</div>
-			</div>
-		</div>
+	{# //// Neoffice — the lines and the totals as two cards, then the attachments and the terms (the head of this file says why). #}
+	{% if doc._header %}
+		{{ doc._header }}
 	{% endif %}
 
+	{# //// Neoffice — the two cards side by side from 992 px, stacked under. #}
+	<div class="wsp-doc-grid">
+		<section class="wsp-doc-panel wsp-doc-items">
+			<div class="wsp-doc-panel-head">
+				<h3>{{ _("Items") }}</h3>
+				<span>{{ doc.items | length }}</span>
+			</div>
+			{# //// Neoffice — one row per line: picture, name and code, quantity and rate, amount. #}
+			<ul class="wsp-doc-lines">
+				{% for d in doc.items %}
+					{#- //// Neoffice — multilingual lot 5: the product's name and short text in the language of the page when it has
+					//// one (localize_lines). The line is named by its name; the code is under it. -#}
+					{%- set line_name = d.get("display_name") or d.item_name or d.item_code %}
+					{%- set line_text = html2text(d.get("display_description") or d.description or "") | truncate(140) %}
+					<li class="wsp-doc-line">
+						<div class="wsp-doc-line-image">
+							{%- if d.thumbnail or d.image %}
+								<img src="{{ frappe.utils.quoted(d.thumbnail or d.image) | abs_url }}" alt="" loading="lazy">
+							{%- else %}
+								<span>{{ frappe.utils.get_abbr(line_name) or "NA" }}</span>
+							{%- endif %}
+						</div>
+						<div class="wsp-doc-line-main">
+							<div class="wsp-doc-line-name">{{ line_name | e }}</div>
+							{%- if d.item_code and d.item_code != line_name %}
+								<div class="wsp-doc-line-sub">{{ d.item_code | e }}</div>
+							{%- endif %}
+							{%- if line_text and line_text != line_name %}
+								<div class="wsp-doc-line-text">{{ line_text | e }}</div>
+							{%- endif %}
+						</div>
+						<div class="wsp-doc-line-qty">
+							{%- if d.qty is number %}{{ d.get_formatted("qty") }}{% endif %}
+							{%- if d.qty is number and d.rate is number %} × {% endif %}
+							{%- if d.rate is number %}{{ d.get_formatted("rate") }}{% endif -%}
+						</div>
+						<div class="wsp-doc-line-amount">{% if d.amount is number %}{{ d.get_formatted("amount") }}{% endif %}</div>
+					</li>
+				{% endfor %}
+			{# //// Neoffice — end of the lines card. #}
+			</ul>
+		</section>
 
+		{# //// Neoffice — the totals (order_taxes.html) are a card of their own. #}
+		<section class="wsp-doc-panel wsp-doc-recap">
+			{% include "webshop/templates/includes/order/order_taxes.html" %}
+		</section>
+	</div>
+
+	{# //// Neoffice — the attachments, a card like the others. #}
 	{% if attachments %}
-		<div class="order-item-table">
-			<div class="row order-items order-item-header text-muted">
-				<div class="col-sm-12 h6 text-uppercase">
-					{{ _("Attachments") }}
-				</div>
+		<section class="wsp-doc-panel wsp-doc-attachments">
+			<div class="wsp-doc-panel-head">
+				<h3>{{ _("Attachments") }}</h3>
 			</div>
-			<div class="row order-items">
-				<div class="col-sm-12">
-					{% for attachment in attachments %}
-					<p class="small">
-						<a href="{{ attachment.file_url }}" target="blank"> {{ attachment.file_name }} </a>
-					</p>
-					{% endfor %}
-				</div>
-			</div>
-		</div>
+			{# //// Neoffice — one link per file, escaped. #}
+			<ul class="wsp-doc-files">
+				{% for attachment in attachments %}
+					<li><a href="{{ attachment.file_url | e }}" target="_blank" rel="noopener noreferrer">{{ attachment.file_name | e }}</a></li>
+				{% endfor %}
+			</ul>
+		</section>
 	{% endif %}
 
 	{% if doc.terms %}
-		<div class="terms-and-condition text-muted small">
-			<hr>
-			<p>{{ doc.terms }}</p>
-		</div>
+		{#- //// Neoffice — sanitized, as erpnext's page does: the terms are HTML written by the company. -#}
+		<div class="wsp-doc-terms">{{ frappe.sanitize_html(doc.terms, always_sanitize=True) }}</div>
 	{% endif %}
-{% endblock %}
-
-{% block script %}
-	{# //// Neoffice — the shop's gateway account, from the server, for order.js: the script itself holds no Jinja any more
-	//// (it is also put raw in the « Non Autorisé » page, neoffice-maintenance#2934). #}
-	{%- set gateway_account = frappe.db.get_single_value('Webshop Settings', 'payment_gateway_account') %}
-	<script>window.neoffice_payment_gateway_account = {{ gateway_account | tojson }};</script>
-	<script> {% include "templates/pages/order.js" %}</script>
-	<script>
-		window.doc_info = {
-			customer: '{{doc.customer}}',
-			doctype: '{{ doc.doctype }}',
-			doctype_name: '{{ doc.name }}',
-			grand_total: '{{ doc.grand_total }}',
-			currency: '{{ doc.currency }}'
-		}
-	</script>
 {% endblock %}

@@ -125,6 +125,7 @@ body.wsp-account {
 	// page is gone (17.12.2026), so a page that prints a title of its own as well (the list's, the web form's,
 	// the password card's heading, the bookings' page heading) steps aside for it.
 	.wsp-account-title,
+	.wsp-doc-title,
 	.my-account-header,
 	.page-header > :is(h1, h2, h3):first-child {
 		margin: 0 0 24px;
@@ -228,6 +229,10 @@ body.wsp-account {
 		// container by 1.25rem with an id in the selector (erpnext-web.bundle): say it again, with the body's class on top
 		#page-order .main-column .page-content-wrapper .container.my-4 {
 			padding: 0;
+			// ... and its card shadow (`box-shadow: var(--card-shadow)`, the same rule): the sheet is drawn as cards of its own
+			// (.wsp-doc-panel below), a line and a corner, never a shadow around the whole content (the « blocs shadow », 18.12.2026)
+			box-shadow: none;
+			border-radius: 0;
 		}
 		// and a document's page centres its title against its actions: the title starts at the top
 		.page-header-wrapper {
@@ -248,14 +253,6 @@ body.wsp-account {
 				margin: 0;
 				padding: 0;
 				white-space: nowrap;
-			}
-		}
-		// ERPNext's sheet draws its table rules 15 px beyond the column (a negative row margin, the columns padded to make it up):
-		// its rows stop at the column, and the text stays where it was
-		#page-order .order-container .row {
-			margin-inline: 0;
-			> [class*="col-"] {
-				padding-inline: 0;
 			}
 		}
 		// on a phone the actions go under the title: a title next to them broke « QUO-0001 » over two lines
@@ -355,13 +352,330 @@ body.wsp-account {
 				text-align: right;
 			}
 		}
-		// a row says all it has to say: nothing is cut to « TP-Link Access … »
-		.ellipsis {
-			max-width: none;
-			overflow: visible;
-			text-overflow: clip;
-			white-space: normal;
+	}
+
+	// ---- the card of a document in a list (templates/includes/transaction_row.html, 18.12.2026) -------------
+	// what the document is (its first items, and how many more there are), who it is (name, date), its status, its total and a
+	// chevron: the shop's order list. One line each: a document of 200 lines is as tall as one of two (the card used to print
+	// every name of every line, and the stylesheet unfolded them).
+	.wsp-doc-card {
+		display: flex;
+		align-items: center;
+		gap: 16px;
+		.wsp-doc-card-main {
+			display: flex;
+			flex: 1 1 0;
+			flex-direction: column;
+			gap: 4px;
+			min-width: 0;
 		}
+		.wsp-doc-card-title {
+			overflow: hidden;
+			font-size: 15px;
+			font-weight: 500;
+			line-height: 1.35;
+			color: var(--wsh-text);
+			text-overflow: ellipsis;
+			white-space: nowrap;
+		}
+		.wsp-doc-card-rest {
+			font-weight: 400;
+			color: var(--wsh-muted);
+		}
+		.wsp-doc-card-sub {
+			font-size: 13px;
+			line-height: 1.3;
+			color: var(--wsh-muted);
+		}
+		.list-item-status {
+			flex: 0 0 auto;
+			margin: 0;
+		}
+		.wsp-doc-card-total {
+			flex: 0 0 auto;
+			min-width: 6rem;
+			font-weight: 500;
+			text-align: right;
+			white-space: nowrap;
+			font-variant-numeric: tabular-nums;
+		}
+		&::after {
+			content: "";
+			flex: 0 0 auto;
+			width: 7px;
+			height: 7px;
+			margin-inline: 2px 4px;
+			border: solid var(--wsh-muted);
+			border-width: 1.5px 1.5px 0 0;
+			transform: rotate(45deg);
+		}
+		@media (max-width: 575.98px) {
+			flex-wrap: wrap;
+			gap: 8px 12px;
+			.wsp-doc-card-main { flex: 1 1 100%; }
+			.wsp-doc-card-total { margin-left: auto; min-width: 0; }
+			&::after { display: none; }
+		}
+	}
+
+	// ---- a document's sheet: a quote, an order, an invoice (order.html, 18.12.2026) -----------------------------
+	// The look of the shop's order sheet, whoever draws it: a back link, the title with its status, its date, its actions on one
+	// row, a rule, then two cards (the lines, 336 px of totals) 32 px apart; stacked under 992 px. A card is a line and a corner,
+	// never a shadow.
+	.wsp-doc-back {
+		display: inline-flex;
+		align-items: center;
+		min-height: 40px;
+		margin: 0 0 8px -6px;
+		padding: 0 6px;
+		border-radius: calc(0.5rem * var(--corner-scale, 1));
+		font-size: 13px;
+		line-height: 1.3;
+		color: var(--wsh-muted);
+		text-decoration: none;
+		&:hover {
+			background-color: var(--wsh-surface-muted);
+			color: var(--wsh-text);
+			text-decoration: none;
+		}
+	}
+	.wsp-doc-title {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 8px 16px;
+		margin: 0 0 8px;
+		.indicator-pill {
+			margin: 0;
+			font-family: var(--body-font, inherit);
+			font-size: 12px;
+			font-weight: 500;
+			letter-spacing: 0;
+			line-height: 1.5;
+		}
+	}
+	.wsp-doc-meta {
+		margin: 0;
+		font-size: 13px;
+		line-height: 1.4;
+		color: var(--wsh-muted);
+	}
+	// the actions go under the title and the date, then the rule (the shell's wrapper put them beside the title)
+	.page-header-wrapper:has(.wsp-doc-actions) {
+		flex-direction: column;
+		align-items: stretch;
+		gap: 16px;
+	}
+	.page-header-actions-block:has(.wsp-doc-actions) {
+		margin-bottom: 24px;
+		padding-bottom: 24px;
+		border-bottom: 1px solid var(--wsh-line);
+	}
+	.wsp-doc-actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 12px;
+	}
+	.wsp-doc-action { margin: 0; }
+	.wsp-doc-btn {
+		@include wsh-action-button;
+		min-height: 40px;
+		padding: 0 16px;
+		background-color: var(--wsh-surface);
+		border-color: var(--wsh-line-strong);
+		font-size: 14px;
+		line-height: 1.2;
+		color: var(--wsh-text);
+		cursor: pointer;
+		&:hover,
+		&:focus {
+			background-color: var(--wsh-surface-muted);
+			color: var(--wsh-text);
+		}
+	}
+	// the call to action is ink (the design system's rule, and the shop's order sheet's), not the site's brand colour
+	.wsp-doc-btn--primary {
+		background-color: var(--wsh-text);
+		border-color: var(--wsh-text);
+		color: var(--wsh-bg);
+		&:hover,
+		&:focus {
+			background-color: var(--wsh-text);
+			color: var(--wsh-bg);
+			opacity: 0.88;
+		}
+	}
+	.wsp-doc-grid {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 24px;
+		align-items: start;
+		@media (min-width: 992px) {
+			grid-template-columns: minmax(0, 1fr) 336px;
+			gap: 32px;
+		}
+	}
+	.wsp-doc-panel {
+		margin: 0;
+		overflow: hidden;
+		background-color: var(--wsh-surface);
+		border: 1px solid var(--wsh-line);
+		border-radius: calc(1rem * var(--corner-scale, 1));
+		color: var(--wsh-text);
+	}
+	.wsp-doc-panel-head {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 12px;
+		padding: 16px 24px;
+		background-color: var(--wsh-surface-muted);
+		border-bottom: 1px solid var(--wsh-line);
+		h3 {
+			margin: 0;
+			font-family: var(--body-font, inherit);
+			font-size: 15px;
+			font-weight: 500;
+			line-height: 1.35;
+			color: var(--wsh-text);
+		}
+		span {
+			font-size: 13px;
+			color: var(--wsh-muted);
+		}
+	}
+	.wsp-doc-lines,
+	.wsp-doc-files {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	.wsp-doc-line {
+		display: grid;
+		grid-template-columns: 64px minmax(0, 1fr) auto auto;
+		gap: 4px 16px;
+		align-items: center;
+		padding: 16px 24px;
+		+ .wsp-doc-line { border-top: 1px solid var(--wsh-line); }
+	}
+	.wsp-doc-line-image {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: 64px;
+		height: 64px;
+		overflow: hidden;
+		background-color: var(--wsh-surface-muted);
+		border-radius: calc(0.5rem * var(--corner-scale, 1));
+		font-size: 14px;
+		font-weight: 500;
+		color: var(--wsh-faint);
+		img {
+			width: 100%;
+			height: 100%;
+			object-fit: cover;
+		}
+	}
+	.wsp-doc-line-main {
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+		min-width: 0;
+	}
+	.wsp-doc-line-name {
+		font-size: 14px;
+		font-weight: 500;
+		line-height: 1.35;
+		overflow-wrap: anywhere;
+	}
+	.wsp-doc-line-sub,
+	.wsp-doc-line-text {
+		font-size: 13px;
+		line-height: 1.35;
+		color: var(--wsh-muted);
+	}
+	.wsp-doc-line-text {
+		display: -webkit-box;
+		overflow: hidden;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+	}
+	.wsp-doc-line-qty {
+		font-size: 13px;
+		color: var(--wsh-muted);
+		text-align: right;
+		white-space: nowrap;
+		font-variant-numeric: tabular-nums;
+	}
+	.wsp-doc-line-amount {
+		min-width: 4.5rem;
+		font-size: 14px;
+		font-weight: 500;
+		text-align: right;
+		white-space: nowrap;
+		font-variant-numeric: tabular-nums;
+	}
+	@media (max-width: 575.98px) {
+		.wsp-doc-panel-head { padding: 14px 16px; }
+		.wsp-doc-line {
+			grid-template-columns: 48px minmax(0, 1fr) auto;
+			padding: 14px 16px;
+		}
+		.wsp-doc-line-image {
+			grid-row: 1 / span 2;
+			width: 48px;
+			height: 48px;
+		}
+		.wsp-doc-line-qty {
+			grid-column: 2;
+			grid-row: 2;
+			text-align: left;
+		}
+		.wsp-doc-line-amount {
+			grid-column: 3;
+			grid-row: 1 / span 2;
+		}
+	}
+	.wsp-doc-recap {
+		padding: 24px;
+		font-size: 14px;
+	}
+	.wsp-doc-row {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 16px;
+		padding: 6px 0;
+		color: var(--wsh-text);
+	}
+	.wsp-doc-row-label {
+		min-width: 0;
+		color: var(--wsh-muted);
+		overflow-wrap: anywhere;
+	}
+	.wsp-doc-row-value {
+		white-space: nowrap;
+		font-variant-numeric: tabular-nums;
+	}
+	.wsp-doc-total {
+		margin-top: 10px;
+		padding-top: 16px;
+		border-top: 1px solid var(--wsh-line);
+		font-size: 16px;
+		font-weight: 500;
+		.wsp-doc-row-label { color: var(--wsh-text); }
+	}
+	.wsp-doc-attachments { margin-top: 24px; }
+	.wsp-doc-files {
+		padding: 16px 24px;
+		li + li { margin-top: 8px; }
+		a { font-size: 14px; }
+	}
+	.wsp-doc-terms {
+		margin-top: 24px;
+		font-size: 13px;
+		line-height: 1.5;
+		color: var(--wsh-muted);
 	}
 
 	// ---- the menu's button on a phone --------------------------------------------------------

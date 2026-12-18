@@ -699,23 +699,15 @@ class TestSettingsRights(Fixture):
 		self.assertNotIn("All", roles)
 		self.assertIn("Desk User", roles, "the forms and the pages of the desk keep reading it")
 
-	def test_the_order_page_reads_the_settings_on_the_server(self):
-		# order.js is also put raw in the « Non Autorisé » page of an order that may not be shown, where a Jinja tag
-		# threw a SyntaxError (neoffice-maintenance#2934): the script holds none, and reads what order.html sets.
+	def test_the_order_page_loads_no_script_that_reads_the_settings(self):
+		# //// Neoffice — the entry of the loyalty points is gone from the page (18.12.2026), and with it the script that asked the
+		# //// settings for the gateway account (#2934). order.js is also put raw in the « Non Autorisé » page of an order that may
+		# //// not be shown: it holds no Jinja tag and reads nothing, and the page loads no script of its own.
 		script = read_app_file("templates/pages/order.js")
 		self.assertNotIn("frappe.db.get_single_value", script)
 		self.assertNotRegex(script, r"\{[%{#]")
-		self.assertIn("window.neoffice_payment_gateway_account", script)
-		setter = "\n".join(
-			line
-			for line in read_app_file("templates/pages/order.html").splitlines()
-			if "gateway_account" in line
-		)
-		self.assertIn("frappe.db.get_single_value('Webshop Settings', 'payment_gateway_account')", setter)
-		self.assertRegex(
-			frappe.render_template(setter, {}),
-			r"window\.neoffice_payment_gateway_account = (\"[^\"]*\"|null);",
-		)
+		self.assertNotIn("<script", read_app_file("templates/pages/order.html"))
+		self.assertNotIn("neoffice_payment_gateway_account", read_app_file("templates/pages/order.html"))
 
 	def test_the_buttons_of_the_form_need_a_write_right(self):
 		frappe.set_user(STOCK_USER)

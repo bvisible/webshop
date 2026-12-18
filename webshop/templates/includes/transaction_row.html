@@ -1,0 +1,32 @@
+{#- //// Neoffice — added file (no upstream equivalent). The card of a document in the customer's lists (quotes, orders,
+//// invoices, deliveries): this path replaces erpnext's templates/includes/transaction_row.html, which the list asks for
+//// without an app prefix. ERPNext's row printed the name of every line joined by commas: a 200-line invoice
+//// was a card taller than the screen (18.12.2026). The card says what the document is by its first two items and how many
+//// more it has (portal_rows.row_lines), then its name and date, its status and its total. The classes of erpnext's row stay
+//// (`web-list-item transaction-list-item`): the account's cards are drawn on them (webshop_account.scss). -#}
+{%- set lines = row_lines(doc.doctype, doc.name) -%}
+<div class="web-list-item transaction-list-item wsp-doc-card">
+	<div class="wsp-doc-card-main">
+		<span class="wsp-doc-card-title list-item-name">
+			{%- if lines.names -%}
+				{{ lines.names | join(", ") | e }}
+				{%- if lines.more %} <span class="wsp-doc-card-rest">{{ _("+ {0} more").format(lines.more) }}</span>{% endif -%}
+			{%- else -%}
+				{{ doc.name | e }}
+			{%- endif -%}
+		</span>
+		<span class="wsp-doc-card-sub small text-muted transaction-time"
+			title="{{ frappe.utils.format_datetime(doc.modified, 'medium') }}">
+			{%- if lines.names %}{{ doc.name | e }} · {% endif %}{{ frappe.utils.global_date_format(doc.modified) -}}
+		</span>
+	</div>
+	{% if doc.doctype != "Request for Quotation" %}
+		<span class="indicator-pill {{ doc.indicator_color or ('blue' if doc.docstatus == 1 else 'gray') }} list-item-status">{{ _(doc.status) }}</span>
+	{% endif %}
+	{% if doc.is_rounded_total_disabled() and doc.get("grand_total") %}
+		<span class="wsp-doc-card-total item-total">{{ doc.get_formatted("grand_total") }}</span>
+	{% elif doc.get("rounded_total") %}
+		<span class="wsp-doc-card-total item-total">{{ doc.get_formatted("rounded_total") }}</span>
+	{% endif %}
+	<a class="transaction-item-link" href="/{{ pathname | e }}/{{ doc.name | e }}">Link</a>
+</div>

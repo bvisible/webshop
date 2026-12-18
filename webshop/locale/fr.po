@@ -12009,3 +12009,8 @@ msgstr "Payé par carte cadeau"
 #: webshop/patches/add_gift_card_payment_fields_to_sales_order.py:25
 msgid "Gift Card Journal Entry"
 msgstr "Écriture de journal de la carte cadeau"
+
+#: webshop/templates/includes/transaction_row.html:14
+#, python-brace-format
+msgid "+ {0} more"
+msgstr "+ {0} autres"

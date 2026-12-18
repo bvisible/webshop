@@ -26,7 +26,6 @@ from frappe.utils import add_days, flt, today
 import webshop.webshop.shopping_cart.cart as cart
 from webshop.controllers.payment_handler import PaymentHandler
 from webshop.templates.pages import loyalty_points as loyalty_page
-from webshop.templates.pages import order as order_page
 from webshop.webshop.doctype.website_item.website_item import make_website_item
 from webshop.webshop.shopping_cart import loyalty_rights
 from webshop.webshop.shopping_cart.test_shop_rights import upstream_check as upstream_item_check
@@ -491,37 +490,16 @@ class TestLoyaltyAndPaymentUnderUpstreamChecks(ShopFixture):
 		self.assertNotIn("None", context.conversion_rate)
 		self.assertIsNone(context.points_value)
 
-	def test_the_order_page_shows_their_balance_and_redemption_factor(self):
-		order = self.place_an_order()
-		frappe.set_user(USER)
-		frappe.local.form_dict = frappe._dict(doctype="Sales Order", name=order)
-		context = frappe._dict()
-		with upstream_checks():
-			order_page.get_context(context)
-			factor = order_page.get_redemption_factor("Sales Order", order)
-		self.assertEqual(flt(context.available_loyalty_points), POINTS)
-		self.assertEqual(flt(factor), CONVERSION)
-
 	# --- and nobody else's ---------------------------------------------------------
 
-	def test_another_customer_s_order_and_points_are_refused(self):
-		order = self.place_an_order()
+	def test_another_customer_s_points_are_refused(self):
 		frappe.set_user(STRANGER)
 		with upstream_loyalty_check():
-			with self.assertRaises(frappe.PermissionError):
-				order_page.get_redemption_factor("Sales Order", order)
 			self.assertIsNone(loyalty_rights.customer_loyalty_details(CUSTOMER, PROGRAM))
 			with self.assertRaises(frappe.PermissionError):
 				loyalty_rights.customer_redemption_factor(CUSTOMER)
 		self.assertTrue(loyalty_rights.may_see_loyalty_of(STRANGER_CUSTOMER))
 		self.assertFalse(loyalty_rights.may_see_loyalty_of(CUSTOMER))
-
-	def test_only_an_order_names_the_customer_of_a_redemption(self):
-		frappe.set_user(USER)
-		for doctype in ("Customer", "Quotation", "Sales Invoice"):
-			with self.subTest(doctype=doctype):
-				with self.assertRaises(frappe.PermissionError):
-					order_page.get_redemption_factor(doctype, CUSTOMER)
 
 	def test_a_visitor_never_sees_or_spends_a_balance(self):
 		"""A visitor stands for the shop's guest customer, the same record for every visitor."""

@@ -73,54 +73,20 @@ def get_context(context):
 	if not (context.doc.has_permission("read") or frappe.has_website_permission(context.doc)):
 		frappe.throw(_("Not Permitted"), frappe.PermissionError)
 
-	# //// Neoffice — upstream reads context.doc.customer, which a Quotation does not have
-	# //// (it carries party_name / customer_name), so the loyalty block never appeared on a
-	# //// quotation. The guard `if context.doc.get("customer")` is dropped with it
-	# //// (618eedfdb8, 2025-03-24).
-	# //// Neoffice — the customer by its link (customer_of), not by context.doc.customer_name: a
-	# //// label, which missed every customer named by series. The balance through loyalty_rights:
-	# //// upstream v15.123.0 refuses ERPNext's get_loyalty_program_details_with_points to a portal
-	# //// customer (Customer read on the session user, aea326869b); the website permission above
-	# //// already let this session see the order, and the shop then asks with its own rights.
-	from webshop.webshop.shopping_cart.loyalty_rights import customer_loyalty_details, customer_of
+	# //// Neoffice — the loyalty points are no longer offered on this page (18.12.2026): they are used at the checkout and
+	# //// nowhere else. Their balance and their history are in the « Loyalty points » page of the account. The block that read
+	# //// the program, rounded the balance down to ten and priced it for the entry order.html showed, and get_redemption_factor
+	# //// that the entry asked for, went with it.
 
-	loyalty_customer = customer_of(context.doc)
-	# check for the loyalty program of the customer
-	customer_loyalty_program = loyalty_customer and frappe.db.get_value(  # //// Neoffice — see above
-		"Customer", loyalty_customer, "loyalty_program"
-	)
-	
-	# //// Neoffice — the balance is rounded DOWN to a multiple of ten, because a programme
-	# //// redeems in tens and the buyer was shown a number they could not spend; its cash
-	# //// value goes through format_currency_value so the shop's currency setting applies
-	# //// (0134ef756e, 2025-07-03).
-	loyalty_program_details = customer_loyalty_program and customer_loyalty_details(
-		loyalty_customer, customer_loyalty_program
+	# //// Neoffice — the button's one rule, said once here (order.html reads it): an order or an invoice that can be paid
+	# //// (can_be_paid), when the shop takes payments, and an invoice with something left to pay.
+	context.show_pay_button = bool(
+		context.enabled_checkout
+		and can_be_paid(context.doc)
+		and (context.doc.doctype != "Sales Invoice" or context.doc.outstanding_amount > 0)
 	)
 
-	if loyalty_program_details:
-		# //// Neoffice — see above.
-		import math
-		
-		# Get raw loyalty points
-		raw_loyalty_points = float(loyalty_program_details.get("loyalty_points", 0))
-		
-		# Round down loyalty points to the nearest 10
-		rounded_loyalty_points = math.floor(raw_loyalty_points / 10) * 10
-		
-		# Update the loyalty program details
-		loyalty_program_details["loyalty_points"] = rounded_loyalty_points
-		
-		# Set rounded loyalty points in context
-		context.available_loyalty_points = rounded_loyalty_points
-		
-		# If you're also setting the loyalty_points_value here, calculate it based on rounded points
-		if "conversion_factor" in loyalty_program_details:
-			conversion_factor = loyalty_program_details.get("conversion_factor", 0)
-			equivalent_value = rounded_loyalty_points * conversion_factor
-			from webshop.webshop.utils.utils import format_currency_value
-			context.loyalty_points_value = format_currency_value(equivalent_value, currency=context.doc.currency)
-
+	# //// Neoffice — the rest of the loyalty reading went too (see the note above show_pay_button).
 	# show Make Purchase Invoice button based on permission
 	context.show_make_pi_button = frappe.has_permission("Purchase Invoice", "create")
 
@@ -129,7 +95,7 @@ def get_context(context):
 # //// asks its caller for the right to create a Payment Request (v15.99.0, GHSA-wpfx-jw7g-7f83), which a portal customer
 # //// does not have: the button, which called it directly, would stop working. The page already shows an order only to
 # //// whoever the website permission lets see it; the same test guards the request, which is then made as the system.
-# //// Drop this, and the two links to it in order.html and order.js, if upstream's page ever makes its own way to it.
+# //// Drop this, and the form that posts to it in order.html, if upstream's page ever makes its own way to it.
 # //// Neoffice — POST only (neoffice-maintenance#2222): a GET that creates a Payment Request could be fired by any
 # //// page at a signed-in customer. The order page posts a form with its CSRF token, as erpnext's does since
 # //// v15.124.4 (71b17c6aff).
@@ -165,7 +131,7 @@ def make_payment_request(**args):
 	request = {"dt": order.doctype, "dn": order.name, "submit_doc": 1, "order_type": "Shopping Cart"}
 	if cint(args.get("loyalty_points")):
 		request["loyalty_points"] = cint(args.get("loyalty_points"))
-	# order.js names the account of the shop's settings; a browser picks no other one
+	# the account of the shop's settings (the checkout names it); a browser picks no other one
 	account = frappe.db.get_single_value("Webshop Settings", "payment_gateway_account")
 	if account and args.get("payment_gateway_account") == account:
 		request["payment_gateway_account"] = account
@@ -185,26 +151,7 @@ def make_payment_request(**args):
 		session.user = previous
 
 
-# //// Neoffice — added function (no upstream equivalent): the redemption factor the order page's loyalty
-# //// field asks for. The page called erpnext's get_redeemption_factor, which upstream v15.123.0 opens only
-# //// to a desk right on Sales or POS Invoice (aea326869b): a portal customer could no longer redeem.
-# //// Guarded like make_payment_request above: the order the session may see names the customer -- a
-# //// customer sent by the browser is never trusted -- then loyalty_rights asks with the shop's rights.
-@frappe.whitelist()
-def get_redemption_factor(dt, dn):
-	if dt != "Sales Order" or not isinstance(dn, str):
-		frappe.throw(_("Not Permitted"), frappe.PermissionError)
-
-	doc = frappe.get_doc(dt, dn)
-	# //// Neoffice — same fallback as in get_context (upstream 15.124's has_website_permission needs the Customer role).
-	if not (doc.has_permission("read") or frappe.has_website_permission(doc)):
-		frappe.throw(_("Not Permitted"), frappe.PermissionError)
-
-	from webshop.webshop.shopping_cart.loyalty_rights import customer_of, customer_redemption_factor
-
-	return customer_redemption_factor(customer_of(doc))
-
-
+# //// Neoffice — get_redemption_factor, the call of the points' entry, went with the entry (see get_context).
 def get_attachments(dt, dn):
 	return frappe.get_all(
 		"File",
