@@ -110,6 +110,12 @@ class TestOneCardOnEveryList(FrappeTestCase):
 		declarations = self.scss[self.scss.index("{", start) + 1 : self.scss.index("}", start)]
 		self.assertRegex(declarations, r"max-width:\s*none")
 
+	def test_the_buttons_of_a_sheet_have_the_corner_of_the_shops_buttons(self):
+		# the shop's own fiche of an order draws its buttons at 8 px; the sheet drew them at the site's small 4 px
+		start = self.scss.index(".wsp-doc-btn {")
+		declarations = self.scss[self.scss.index("{", start) + 1 : self.scss.index("}", start)]
+		self.assertIn("border-radius: calc(0.5rem * var(--corner-scale, 1))", declarations)
+
 	def test_the_quick_orders_recap_floats_on_no_shadow(self):
 		start = self.scss.index(".wsh-qo__recap {")
 		declarations = self.scss[self.scss.index("{", start) + 1 : self.scss.index("}", start)]
