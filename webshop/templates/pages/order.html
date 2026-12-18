@@ -89,7 +89,11 @@
 		{{ doc._header }}
 	{% endif %}
 
-	{# //// Neoffice — the two cards side by side from 992 px, stacked under. #}
+	{# //// Neoffice — the two cards side by side when the sheet itself is wide enough for them (the lines card keeps at least
+	//// 472 px beside the 336 px recap), stacked under otherwise. The wrapper is the container the style sheet asks the width of:
+	//// the screen's width says nothing here, the menu column and the page's gutters take a share of it that the site sets (at 1024 px
+	//// the lines card was left 304 px and the name of a line one letter wide, 18.12.2026). #}
+	<div class="wsp-doc-sheet">
 	<div class="wsp-doc-grid">
 		<section class="wsp-doc-panel wsp-doc-items">
 			<div class="wsp-doc-panel-head">
@@ -142,6 +146,8 @@
 		<section class="wsp-doc-panel wsp-doc-recap">
 			{% include "webshop/templates/includes/order/order_taxes.html" %}
 		</section>
+	</div>
+	{# //// Neoffice — end of .wsp-doc-sheet, the container of the two cards. #}
 	</div>
 
 	{# //// Neoffice — the attachments, a card like the others. #}

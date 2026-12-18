@@ -47,6 +47,29 @@ class TestTheSheetOfADocument(FrappeTestCase):
 		for piece in ("wsp-doc-back", "wsp-doc-title", "indicator-pill", "wsp-doc-items", "wsp-doc-recap"):
 			self.assertIn(piece, page, piece)
 
+	def test_the_two_cards_follow_the_width_of_the_sheet_not_the_screen_s(self):
+		"""At 1024 px the sheet drew `304px 336px`: the screen's width said nothing of what the lines card was left once the menu column
+		and the site's gutters had taken their share, and the name of a line fell to 0 px, one letter per line, 529 px tall (the
+		pilot, 18.12.2026). The grid asks the width of the sheet itself (a container), and the sheet is that container."""
+		scss = read("public", "scss", "webshop_account.scss")
+		self.assertRegex(scss, r"\.wsp-doc-sheet\s*\{[^}]*container-type:\s*inline-size")
+		grid = scss[scss.index(".wsp-doc-grid {") : scss.index(".wsp-doc-panel {")]
+		self.assertRegex(grid, r"@container wsp-sheet \(min-width: 840px\)\s*\{\s*grid-template-columns: minmax\(0, 1fr\) 336px")
+		self.assertNotIn("@media", grid)
+		page = read("templates", "pages", "order.html")
+		self.assertLess(page.index('class="wsp-doc-sheet"'), page.index('class="wsp-doc-grid"'))
+		self.assertLess(page.index("wsp-doc-panel wsp-doc-recap"), page.index("end of .wsp-doc-sheet"))
+
+	def test_a_line_is_on_two_rows_when_its_card_is_narrow_whatever_the_screen_is(self):
+		"""At 768 px, with the menu beside the content, the lines card is 512 px and the name of a line was 99 px wide (the quantity and
+		the rate are one unbroken piece): the two-row line follows the width of the card, not the screen's (18.12.2026)."""
+		scss = read("public", "scss", "webshop_account.scss")
+		self.assertRegex(scss, r"\.wsp-doc-items\s*\{[^}]*container-type:\s*inline-size")
+		self.assertRegex(scss, r"@container wsp-items \(max-width: 599\.98px\)\s*\{\s*\.wsp-doc-line\s*\{\s*grid-template-columns: 48px")
+		# what is left of the screen's media query is the head of a panel, not the lines
+		media = scss[scss.index("@media (max-width: 575.98px) {\n\t\t.wsp-doc-panel-head") :]
+		self.assertNotIn("grid-template-columns: 48px", media[: media.index("}\n\t}") + 1])
+
 	def test_it_names_a_line_by_its_name_not_by_its_code(self):
 		page = read("templates", "pages", "order.html")
 		self.assertIn('d.get("display_name") or d.item_name', page)

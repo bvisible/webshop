@@ -464,7 +464,7 @@ body.wsp-account {
 
 	// ---- a document's sheet: a quote, an order, an invoice (order.html, 18.12.2026) -----------------------------
 	// The look of the shop's order sheet, whoever draws it: a back link, the title with its status, its date, its actions on one
-	// row, a rule, then two cards (the lines, 336 px of totals) 32 px apart; stacked under 992 px. A card is a line and a corner,
+	// row, a rule, then two cards (the lines, 336 px of totals) 32 px apart; stacked while the sheet is narrower than 840 px. A card is a line and a corner,
 	// never a shadow.
 	.wsp-doc-back {
 		display: inline-flex;
@@ -552,12 +552,20 @@ body.wsp-account {
 			opacity: 0.88;
 		}
 	}
+	// The two cards follow the width of the sheet, not the screen's: the menu column (192px), its gap and the site's gutters
+	// (--container-padding, Builder) take a share of the screen that the site sets, so a screen width said nothing of what the
+	// lines card was left (at 1024px: 304px beside the 336px recap, a name one letter wide, 529px tall, 18.12.2026). Side by side from
+	// 840px: the recap, 32px, and at least 472px for the lines. The screen test measures the name of a line from 1440px down to 390px.
+	.wsp-doc-sheet {
+		container-name: wsp-sheet;
+		container-type: inline-size;
+	}
 	.wsp-doc-grid {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
 		gap: 24px;
 		align-items: start;
-		@media (min-width: 992px) {
+		@container wsp-sheet (min-width: 840px) {
 			grid-template-columns: minmax(0, 1fr) 336px;
 			gap: 32px;
 		}
@@ -664,6 +672,16 @@ body.wsp-account {
 	}
 	@media (max-width: 575.98px) {
 		.wsp-doc-panel-head { padding: 14px 16px; }
+	}
+	// A line is laid on two rows (the picture, the name over the quantity, the amount) when ITS CARD is narrower than 600px, whatever
+	// the screen is: on a phone, but also on a 768px screen with the menu beside the content (a 512px card left a name 99px wide, the
+	// quantity and the rate being one unbroken piece) and beside the recap (472px at least). The screen test measures the name of a
+	// line from 1440px down to 390px (18.12.2026).
+	.wsp-doc-items {
+		container-name: wsp-items;
+		container-type: inline-size;
+	}
+	@container wsp-items (max-width: 599.98px) {
 		.wsp-doc-line {
 			grid-template-columns: 48px minmax(0, 1fr) auto;
 			padding: 14px 16px;
