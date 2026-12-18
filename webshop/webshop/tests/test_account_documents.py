@@ -189,10 +189,9 @@ class TestTheCardOfAList(FrappeTestCase):
 
 	def test_the_card_says_the_state_its_sheet_says_and_the_date_the_sheet_says(self):
 		html = self.row(
-			{"names": ["Sel"], "more": 0, "status": {"title": "Expired", "color": "gray"}},
+			{"names": ["Sel"], "more": 0, "status": {"title": "Expired", "color": "gray"}, "date": "2026-11-08"},
 			doctype="Quotation",
 			status="Open",
-			transaction_date="2026-11-08",
 		)
 		self.assertIn("Expired", html)
 		self.assertNotIn(">Open<", html)
@@ -206,7 +205,7 @@ class TestTheCardOfAList(FrappeTestCase):
 		self.assertNotIn(">Link<", html)
 		self.assertIn('aria-label="FA-0001"', html)
 		scss = read("public", "scss", "webshop_account.scss")
-		self.assertRegex(scss, r":has\(\.transaction-item-link:focus-visible\)\s*\{[^}]*outline:\s*2px")
+		self.assertRegex(scss, r"&:focus-within\s*\{[^}]*outline:\s*2px")
 
 	def test_the_stylesheet_does_not_unfold_what_a_row_cuts(self):
 		# phase 2 had written « a row says all it has to say », which put every name of a 200-line document on the card
@@ -241,7 +240,7 @@ class TestTheSummaryOfALongDocument(FrappeTestCase):
 		if not name:
 			return  # a site without an order: the case is the permission's, the unit above is the rule
 		# nothing of the lines, and nothing of the state either
-		self.assertEqual(portal_rows.row_lines("Sales Order", name), {"names": [], "more": 0, "status": None})
+		self.assertEqual(portal_rows.row_lines("Sales Order", name), {"names": [], "more": 0, "status": None, "date": None})
 
 
 class TestWhatTheSheetSays(FrappeTestCase):

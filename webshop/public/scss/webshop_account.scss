@@ -397,8 +397,9 @@ body.wsp-account {
 		align-items: center;
 		gap: 16px;
 		// the card is one link (the stretched `.transaction-item-link`, ERPNext's `outline: none; opacity: 0`): it shows where the
-		// keyboard is by a ring round the whole card, not by nothing
-		&:has(.transaction-item-link:focus-visible) {
+		// keyboard is by a ring round the whole card, not by nothing (focus-within, not focus-visible: a click leaves the page at once,
+		// and a focus given by a script counts too)
+		&:focus-within {
 			outline: 2px solid var(--wsh-text);
 			outline-offset: 2px;
 		}

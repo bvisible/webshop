@@ -92,8 +92,13 @@ def row_lines(doctype, name):
 	try:
 		doc = frappe.get_doc(doctype, name)
 		if not (doc.has_permission("read") or frappe.has_website_permission(doc)):
-			return {**summarise([]), "status": None}
+			return {**summarise([]), "status": None, "date": None}
 	except (frappe.DoesNotExistError, frappe.PermissionError):
-		return {**summarise([]), "status": None}
+		return {**summarise([]), "status": None, "date": None}
 	# the card says the document's state as its sheet does (portal_status)
-	return {**summarise(line.get("item_name") for line in doc.get("items") or []), "status": portal_status(doc)}
+	return {
+		**summarise(line.get("item_name") for line in doc.get("items") or []),
+		"status": portal_status(doc),
+		# the date the sheet says (the list row only carries the day the document was last touched)
+		"date": doc.get("transaction_date") or doc.get("posting_date"),
+	}

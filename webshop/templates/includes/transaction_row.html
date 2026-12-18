@@ -19,7 +19,7 @@
 		//// « 18 December » once its state changed. The day of the last change stays in the tooltip. -#}
 		<span class="wsp-doc-card-sub small text-muted transaction-time"
 			title="{{ frappe.utils.format_datetime(doc.modified, 'medium') }}">
-			{%- if lines.names %}{{ doc.name | e }} · {% endif %}{{ frappe.utils.global_date_format(doc.get("transaction_date") or doc.get("posting_date") or doc.modified) -}}
+			{%- if lines.names %}{{ doc.name | e }} · {% endif %}{{ frappe.utils.global_date_format(lines.date or doc.modified) -}}
 		</span>
 	</div>
 	{% if doc.doctype != "Request for Quotation" %}
