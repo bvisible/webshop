@@ -61,11 +61,12 @@ class TestTheSheetOfADocument(FrappeTestCase):
 		self.assertLess(page.index("wsp-doc-panel wsp-doc-recap"), page.index("end of .wsp-doc-sheet"))
 
 	def test_a_line_is_on_two_rows_when_its_card_is_narrow_whatever_the_screen_is(self):
-		"""At 768 px, with the menu beside the content, the lines card is 512 px and the name of a line was 99 px wide (the quantity and
-		the rate are one unbroken piece): the two-row line follows the width of the card, not the screen's (18.12.2026)."""
+		"""At 768 px, with the menu beside the content, the lines card is 416 px and the name of a line was 99 px wide (on four columns it
+		is the card's width less about 317 px: the quantity and the rate are one unbroken piece): the two-row line follows the width
+		of the card, not the screen's, and the 480 px card of a 1440 px screen keeps its four columns (18.12.2026)."""
 		scss = read("public", "scss", "webshop_account.scss")
 		self.assertRegex(scss, r"\.wsp-doc-items\s*\{[^}]*container-type:\s*inline-size")
-		self.assertRegex(scss, r"@container wsp-items \(max-width: 599\.98px\)\s*\{\s*\.wsp-doc-line\s*\{\s*grid-template-columns: 48px")
+		self.assertRegex(scss, r"@container wsp-items \(max-width: 459\.98px\)\s*\{\s*\.wsp-doc-line\s*\{\s*grid-template-columns: 48px")
 		# what is left of the screen's media query is the head of a panel, not the lines
 		media = scss[scss.index("@media (max-width: 575.98px) {\n\t\t.wsp-doc-panel-head") :]
 		self.assertNotIn("grid-template-columns: 48px", media[: media.index("}\n\t}") + 1])

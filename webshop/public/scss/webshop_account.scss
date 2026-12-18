@@ -673,15 +673,16 @@ body.wsp-account {
 	@media (max-width: 575.98px) {
 		.wsp-doc-panel-head { padding: 14px 16px; }
 	}
-	// A line is laid on two rows (the picture, the name over the quantity, the amount) when ITS CARD is narrower than 600px, whatever
-	// the screen is: on a phone, but also on a 768px screen with the menu beside the content (a 512px card left a name 99px wide, the
-	// quantity and the rate being one unbroken piece) and beside the recap (472px at least). The screen test measures the name of a
-	// line from 1440px down to 390px (18.12.2026).
+	// A line is laid on two rows (the picture, the name over the quantity, the amount) when ITS CARD is narrower than 460px, whatever
+	// the screen is: on a phone, but also on a 768px screen with the menu beside the content (a 416px card left a name 99px wide: on
+	// four columns the name is the card's width less about 317px, the quantity and the rate being one unbroken piece). Beside the
+	// recap the card is 472px at least, so a wide screen keeps its four columns (480px at 1440px: a name 150px wide). The screen
+	// test measures the name of a line from 1440px down to 390px (18.12.2026).
 	.wsp-doc-items {
 		container-name: wsp-items;
 		container-type: inline-size;
 	}
-	@container wsp-items (max-width: 599.98px) {
+	@container wsp-items (max-width: 459.98px) {
 		.wsp-doc-line {
 			grid-template-columns: 48px minmax(0, 1fr) auto;
 			padding: 14px 16px;
