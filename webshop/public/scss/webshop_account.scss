@@ -442,7 +442,8 @@ body.wsp-account {
 		display: inline-flex;
 		align-items: center;
 		min-height: 40px;
-		margin: 0 0 8px -6px;
+		// 16 px under the link: the title, the actions and the recap then start at the heights of the shop's own fiche (161, 253, 342 at 1440 px)
+		margin: 0 0 16px -6px;
 		padding: 0 6px;
 		border-radius: calc(0.5rem * var(--corner-scale, 1));
 		font-size: 13px;
