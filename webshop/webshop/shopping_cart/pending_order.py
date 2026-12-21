@@ -99,6 +99,15 @@ def detach(placeholder):
 		"""update `tabSales Order Item` set prevdoc_docname = null, quotation_item = null where parent = %s""",
 		placeholder,
 	)
+	if fields := _header_links_to_a_quotation():
+		frappe.db.set_value("Sales Order", placeholder, dict.fromkeys(fields), update_modified=False)
+
+
+def _header_links_to_a_quotation():
+	"""The fields of an order that link a Quotation. ERPNext has none, another app may (Commera's quote of a professional
+	buyer), and Frappe's mapper writes the source document in every link to its doctype: the cart was held by that one."""
+	links = frappe.get_meta("Sales Order").get("fields", {"fieldtype": "Link", "options": "Quotation"})
+	return [df.fieldname for df in links]
 
 
 def set_aside(placeholder):

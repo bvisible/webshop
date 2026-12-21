@@ -276,7 +276,11 @@ def _default_warehouse(source, company):
 	for row in source.get("item_defaults") or []:
 		if row.default_warehouse and (not company or row.company == company):
 			return row.default_warehouse
-	return frappe.db.get_single_value("Stock Settings", "default_warehouse")
+	if frappe.get_meta("Stock Settings").has_field("default_warehouse"):
+		return frappe.db.get_single_value("Stock Settings", "default_warehouse")
+	# ERPNext 16 keeps it on each company, and refuses a read of the old place
+	company = company or frappe.db.get_single_value("Global Defaults", "default_company")
+	return frappe.get_cached_value("Company", company, "default_warehouse") if company else None
 
 
 @frappe.whitelist()

@@ -939,7 +939,8 @@ class TestTheShopSignIn(FrappeTestCase):
 		response = self.sign_in(self.STAFF_ACCOUNT)
 		self.assertEqual(response.status_code, 200, response.get_data(as_text=True)[:400])
 		self.assertEqual(self.sessions_of(self.STAFF_ACCOUNT), 1)
-		self.assertIn("app", response.json["message"]["home_page"], "the desk is where it belongs")
+		# the desk is under /app on Frappe 15, /desk on 16
+		self.assertRegex(response.json["message"]["home_page"], "app|desk", "the desk is where it belongs")
 
 	# --- the door of the normal login -------------------------------------------------
 
@@ -989,7 +990,8 @@ class TestTheShopSignIn(FrappeTestCase):
 		frappe.db.commit()
 		response = self.sign_in()
 		self.assertEqual(response.status_code, 403, response.get_data(as_text=True)[:400])
-		self.assertIn("update-password", response.json["message"]["redirect_to"])
+		# Frappe 15 sends the person to the page of the new password; 16 sends its link by e-mail, and here to the sign-in page
+		self.assertRegex(response.json["message"]["redirect_to"], "update-password|^/login")
 		self.assertNoSession(response)
 
 	def test_a_site_without_password_sign_in_refuses_it_here_too(self):

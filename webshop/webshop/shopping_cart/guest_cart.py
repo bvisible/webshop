@@ -66,7 +66,9 @@ def create_guest_quotation(items=None):
     guest_session_id = frappe.request.cookies.get('guest_session_id')
     
     if not guest_session_id:
-        guest_session_id = str(uuid.uuid4())
+        # //// Neoffice — `flags`: the key this very request has already given (cart._the_visitors_open_cart)
+        guest_session_id = frappe.flags.webshop_guest_session_id or str(uuid.uuid4())
+        frappe.flags.webshop_guest_session_id = guest_session_id
 
     # Check for an existing quotation for this guest_session_id
     existing_quotation = frappe.db.get_value(

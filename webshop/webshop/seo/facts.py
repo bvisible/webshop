@@ -24,7 +24,21 @@ from webshop.webshop.seo.text import html_to_text
 GTIN_PROPERTIES = {8: "gtin8", 12: "gtin12", 13: "gtin13", 14: "gtin14"}
 # Item Barcode types that name a GTIN symbology: a row typed so is the merchant saying "this is
 # the product's EAN", and wins over an untyped row, which may hold a code of the shop's own.
-GTIN_BARCODE_TYPES = {"EAN", "EAN-8", "EAN-12", "UPC", "UPC-A", "GTIN", "GS1", "JAN", "ISBN", "ISBN-13"}
+# "EAN-12" is what ERPNext 15 calls the EAN of 13 digits; ERPNext 16 renames it "EAN-13" and adds "GTIN-14".
+GTIN_BARCODE_TYPES = {
+	"EAN",
+	"EAN-8",
+	"EAN-12",
+	"EAN-13",
+	"UPC",
+	"UPC-A",
+	"GTIN",
+	"GTIN-14",
+	"GS1",
+	"JAN",
+	"ISBN",
+	"ISBN-13",
+}
 # Types whose codes are never a GTIN. They carry their own check character, and one code in ten
 # passes GS1's check digit by chance: a pharmacy number, a free Code 39, an 8-character ISSN.
 NOT_GTIN_BARCODE_TYPES = {"CODE-39", "PZN", "ISBN-10", "ISSN"}

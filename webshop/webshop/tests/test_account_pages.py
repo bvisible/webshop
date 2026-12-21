@@ -176,3 +176,9 @@ class TestAccountPages(FrappeTestCase):
 			"templates/includes/web_sidebar.html", {"sidebar_items": items, "pathname": "quotationsx"}
 		)
 		self.assertNotIn('class="active"', other)
+		# //// Neoffice — a request refused before the site has read its path: Frappe 16 draws the refusal with this menu
+		refused = frappe.render_template(
+			"templates/includes/web_sidebar.html", {"sidebar_items": items, "pathname": None}
+		)
+		self.assertNotIn('class="active"', refused)
+		self.assertIn("/quotations", refused)

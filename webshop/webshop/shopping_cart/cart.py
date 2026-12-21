@@ -1100,7 +1100,11 @@ def _check_the_buyer_s_standing(sales_order):
 	from erpnext.accounts.party import validate_party_frozen_disabled
 	from erpnext.selling.doctype.customer.customer import check_credit_limit
 
-	validate_party_frozen_disabled("Customer", sales_order.customer)
+	# //// Neoffice — ERPNext 16 reads who may order for a frozen customer on the company, and asks for the company first
+	party = ("Customer", sales_order.customer)
+	if int(str(frappe.__version__).split(".")[0]) >= 16:
+		party = (sales_order.company, *party)
+	validate_party_frozen_disabled(*party)
 	bypass = frappe.db.get_value(
 		"Customer Credit Limit",
 		{"parent": sales_order.customer, "parenttype": "Customer", "company": sales_order.company},
@@ -2098,12 +2102,17 @@ def create_lead_for_item_inquiry(  # permission-check: ok a visitor's question, 
 
 	lead_doc.set("lead_owner", "")
 
-	if not frappe.db.exists("Lead Source", "Product Inquiry"):
-		frappe.get_doc({"doctype": "Lead Source", "source_name": "Product Inquiry"}).insert(
-			ignore_permissions=True
-		)
+	# //// Neoffice — ERPNext 16 has no Lead Source: where a lead comes from is a UTM Source, in another field. Naming the
+	# //// document that is gone refused the question.
+	source_field, source_doctype = ("source", "Lead Source")
+	if not lead_doc.meta.has_field(source_field):
+		source_field, source_doctype = ("utm_source", "UTM Source")
+	if not frappe.db.exists(source_doctype, "Product Inquiry"):
+		source = frappe.new_doc(source_doctype)
+		source.update({"source_name": "Product Inquiry", "__newname": "Product Inquiry"})
+		source.insert(ignore_permissions=True)
 
-	lead_doc.set("source", "Product Inquiry")
+	lead_doc.set(source_field, "Product Inquiry")  # //// Neoffice — named otherwise on ERPNext 16, see above
 
 	try:
 		lead_doc.save(ignore_permissions=True)
@@ -2391,11 +2400,33 @@ def _get_cart_quotation(party=None):
 	return fill_customer_language(stamp_language(_get_cart_quotation_unstamped(party)))
 
 
+# //// Neoffice — added, see _get_cart_quotation_unstamped.
+def _the_visitors_open_cart():
+	"""The name of this visitor's open cart, or None. Their key is in the cookie; the request that gives them one has it in
+	`frappe.flags` (guest_cart.create_guest_quotation): the cookie is in its answer, not in its question."""
+	key = (
+		frappe.request.cookies.get("guest_session_id") if frappe.request else None
+	) or frappe.flags.webshop_guest_session_id
+	if not key:
+		return None
+	return frappe.db.get_value(
+		"Quotation",
+		{"guest_session_id": key, "order_type": "Shopping Cart", "docstatus": 0, "status": "Draft"},
+		order_by="modified desc",
+	)
+
+
 # //// Neoffice — the body of upstream's _get_cart_quotation; the public name above stamps the shopper's language on the quotation first (localized.stamp_language)
 def _get_cart_quotation_unstamped(party=None):
 	"""Return the open Quotation of type "Shopping Cart" or make a new one"""
 	if not party:
 		party = get_party()
+		# //// Neoffice — a visitor's cart is found by its key, whatever the shop's guest customer. get_party answers that
+		# //// customer for every visitor, and the search by party and contact below never found the cart they had just
+		# //// filled: it started an empty one. When the guest customer has an address and none for deliveries, that
+		# //// happened on the first "Add to cart", which ended on "Error updating address" with nothing in the cart.
+		if frappe.session.user == "Guest" and (name := _the_visitors_open_cart()):
+			return frappe.get_doc("Quotation", name)
 		# //// Neoffice — added guest branch: upstream returns nothing without a party, so an
 		# //// anonymous visitor had no cart at all. The quotation is keyed on the
 		# //// guest_session_id cookie and created on demand (3bc2d836f1, 2025-02-11).
