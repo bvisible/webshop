@@ -157,6 +157,9 @@ def refresh_sold_flag(website_item_name):
 		frappe.db.set_value("Website Item", row.name, "sold", sold, update_modified=False)
 		clear_cache(row.route)
 		clear_cache()
+		# //// Neoffice — set_value raises no event: an app that copies the shop (Commera) is told here.
+		for method in frappe.get_hooks("webshop_sold_changed"):
+			frappe.get_attr(method)(row.name)
 	return sold
 
 
