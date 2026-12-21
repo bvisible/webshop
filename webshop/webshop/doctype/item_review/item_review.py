@@ -7,13 +7,12 @@ import frappe
 from frappe import _
 from frappe.contacts.doctype.contact.contact import get_contact_name
 from frappe.model.document import Document
-from frappe.utils import cint, flt
+from frappe.query_builder import DocType, functions
+from frappe.utils import cint, flt, get_email_address
 
 from webshop.webshop.doctype.webshop_settings.webshop_settings import (
 	get_shopping_cart_settings,
 )
-
-from frappe.query_builder import DocType, functions
 
 # //// Neoffice — the columns the pages print. A review went out whole: the reviewer's login address next to
 # //// the name and the purchase badge the page shows, to any signed-in account. And a page of them had no end
@@ -108,9 +107,9 @@ def get_queried_reviews(web_item, start=0, end=10, data=None):
 			fields=[
 				functions.Avg(review.rating * 5).as_("average"),
 				{"COUNT": "*", "as": "total"},
-			]
+			],
 		)[0]
-	except (TypeError, AttributeError):
+	except TypeError, AttributeError:
 		rating_data = frappe.db.get_all(
 			"Item Review",
 			filters={"website_item": web_item},
@@ -125,12 +124,16 @@ def get_queried_reviews(web_item, start=0, end=10, data=None):
 	for i in range(1, 6):
 		try:
 			count = frappe.db.get_all(
-			"Item Review", filters={"website_item": web_item, "rating": i/5}, fields=[{"COUNT": "*", "as": "count"}]
-		)[0].count
-		except (TypeError, AttributeError):
-			count =  frappe.db.get_all(
-			"Item Review", filters={"website_item": web_item, "rating": i/5}, fields=["count(*) as count"]
-		)[0].count
+				"Item Review",
+				filters={"website_item": web_item, "rating": i / 5},
+				fields=[{"COUNT": "*", "as": "count"}],
+			)[0].count
+		except TypeError, AttributeError:
+			count = frappe.db.get_all(
+				"Item Review",
+				filters={"website_item": web_item, "rating": i / 5},
+				fields=["count(*) as count"],
+			)[0].count
 
 		percent = flt((count / rating_data.total or 1) * 100, 0) if count else 0
 		reviews_per_rating.append(percent)
@@ -198,8 +201,7 @@ def get_customer(silent=False):
 	"""
 	silent: Return customer if exists else return nothing. Dont throw error.
 	"""
-	user = frappe.session.user
-	contact_name = get_contact_name(user)
+	contact_name = get_contact_name(get_email_address())
 	customer = None
 
 	if contact_name:

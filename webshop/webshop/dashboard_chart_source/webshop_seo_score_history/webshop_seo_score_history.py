@@ -30,7 +30,7 @@ def get(
 	rows = frappe.get_list(
 		"Webshop SEO Snapshot",
 		filters={"date": (">=", add_days(nowdate(), -DAYS)), "products": (">", 0)},
-		fields=["date", "avg(average_score) as score"],
+		fields=["date", {"AVG": "average_score", "as": "score"}],
 		group_by="date",
 		order_by="date asc",
 	)

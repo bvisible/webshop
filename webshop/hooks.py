@@ -15,7 +15,6 @@ web_include_css = "webshop-web.bundle.css"
 web_include_js = "web.bundle.js"
 
 after_install = "webshop.setup.install.after_install"
-before_tests = "webshop.setup.utils.before_tests"
 # //// Neoffice — added. Upstream only wires after_install, so a shop that was
 # //// installed before a field/portal-menu change never got it: after_migrate
 # //// re-runs our idempotent setup (custom fields, portal menu, workspace) on

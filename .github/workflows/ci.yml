@@ -1,19 +1,6 @@
 name: CI
 
 on:
-  # //// Neoffice — push added. We work straight on version-15 and open no pull
-  # //// requests, so the upstream triggers meant this workflow had never run once
-  # //// on this fork: GitHub does not run `schedule` on a fork either. The suite
-  # //// was green on the server and unverified everywhere else.
-  push:
-    branches:
-      - version-15
-    paths-ignore:
-      - "**.css"
-      - "**.js"
-      - "**.md"
-      - "**.html"
-      - "**.csv"
   pull_request:
     paths-ignore:
       - "**.css"
@@ -21,25 +8,15 @@ on:
       - "**.md"
       - "**.html"
       - "**.csv"
-  # //// Neoffice — so a run can be started by hand after a server-side fix.
-  workflow_dispatch:
-  # //// Neoffice — weekly, not daily. Upstream watches a moving `develop` and
-  # //// wants to know overnight; we track a stable `version-15`, where a run on
-  # //// unchanged code only ever reports drift in ERPNext upstream. Daily, that
-  # //// is a failure mail every morning for something nobody pushed — and a CI
-  # //// people mute is a CI that no longer protects anything. Every push is
-  # //// still tested.
   schedule:
-    # Mondays, 04:00 UTC
-    - cron: "0 4 * * 1"
+    # Run everday at midnight UTC / 5:30 IST
+    - cron: "0 0 * * *"
 
 env:
   WEBSHOP_BRANCH: ${{ github.base_ref || github.ref_name }}
 
 concurrency:
-  # //// Neoffice — keyed on the ref: `github.event.number` is empty on a push,
-  # //// so every push shared one group and cancelled the previous run.
-  group: webshop-${{ github.event.number || github.ref }}
+  group: server-${{ github.event_name }}-${{ github.event.number }}
   cancel-in-progress: true
 
 jobs:
@@ -48,7 +25,7 @@ jobs:
     strategy:
       fail-fast: false
     name: Server
-    
+
     services:
       redis-cache:
         image: redis:alpine
@@ -59,34 +36,31 @@ jobs:
         ports:
           - 11000:6379
       mariadb:
-        image: mariadb:10.6
+        image: mariadb:11.8
         env:
           MYSQL_ROOT_PASSWORD: root
         ports:
           - 3306:3306
         options: --health-cmd="mariadb-admin ping" --health-interval=5s --health-timeout=2s --health-retries=3
-    
+
     steps:
       - name: Clone
         uses: actions/checkout@v7
-      
+
       - name: Find tests
         run: |
           echo "Finding tests"
           grep -rn "def test" > /dev/null
-      
+
       - name: Setup Python
         uses: actions/setup-python@v7
         with:
-          # //// Neoffice — 3.12, what our servers run: upstream's workflow says 3.10, and the frappe it clones
-          # //// (version-15, since 15.128.0) asks for 3.11 at least, so the Setup step died on « No solution found
-          # //// when resolving dependencies » before one test ran. To be dropped when upstream's workflow moves on.
-          python-version: '3.12'
-      
+          python-version: '3.14'
+
       - name: Setup Node
         uses: actions/setup-node@v7
         with:
-          node-version: 18
+          node-version: 24
           check-latest: true
 
       - name: Cache pip
@@ -101,7 +75,7 @@ jobs:
       - name: Get yarn cache directory path
         id: yarn-cache-dir-path
         run: 'echo "dir=$(yarn cache dir)" >> $GITHUB_OUTPUT'
-      
+
       - uses: actions/cache@v6
         id: yarn-cache
         with:
@@ -112,372 +86,33 @@ jobs:
 
       - name: Install MariaDB Client
         run: |
-          sudo apt update && sudo apt-get install mariadb-client
-          # //// Neoffice — the client apt installs now insists on TLS and the mariadb:10.6 service container
-          # //// offers none: "ERROR 2026 (HY000): TLS/SSL error: SSL is required, but the server does not support it"
-          # //// killed the Setup step, and the database restore of a new site, before one test ran
-          # //// (neoffice-maintenance#2041). The container is on the runner's own network; told once, in the client's
-          # //// own configuration. To be dropped when upstream's workflow does the same.
-          printf '[client]\nskip-ssl\n' > ~/.my.cnf
-      
+          sudo apt update
+          sudo apt-get install mariadb-client
+
       - name: Setup
         run: |
-          # //// Neoffice — setuptools pinned in: the payments app still imports
-          # //// pkg_resources (Razorpay Settings), which setuptools 81 dropped.
-          # //// Without it the install dies on "No module named 'pkg_resources'"
-          # //// while pointing at a doctype, which reads like a deleted doctype.
-          pip install 'setuptools<81'
           pip install frappe-bench
           bench init --frappe-branch $WEBSHOP_BRANCH --skip-redis-config-generation --skip-assets --python "$(which python)" ~/frappe-bench
           mariadb --host 127.0.0.1 --port 3306 -u root -proot -e "SET GLOBAL character_set_server = 'utf8mb4'"
           mariadb --host 127.0.0.1 --port 3306 -u root -proot -e "SET GLOBAL collation_server = 'utf8mb4_unicode_ci'"
-      
+
       - name: Install
         working-directory: /home/runner/frappe-bench
         run: |
-          bench setup requirements --dev
-          # //// Into the bench's OWN virtualenv, not the runner's python: that
-          # //// is where the apps import from.
-          ./env/bin/pip install 'setuptools<81'
-          # //// Neoffice — upstream ERPNext, deliberately, and it is not the
-          # //// combination we ship. Running the CI against bvisible/erpnext was
-          # //// tried and does not work: that fork reads Item.buying_standard_rate
-          # //// and makes Customer.default_currency mandatory through a Custom
-          # //// Field and a Property Setter that live in NO app — they were made
-          # //// by hand on the server. A fresh install of our own fork therefore
-          # //// raises "'WebshopItem' object has no attribute
-          # //// 'buying_standard_rate'" on the first Item insert.
-          # ////
-          # //// So this CI answers "does webshop hold up on a standard ERPNext",
-          # //// which is worth knowing on its own. The one thing it cannot check
-          # //// is variant pricing by warehouse: webshop calls
-          # //// get_price(..., warehouse=...), an argument only our fork has.
           bench get-app erpnext --branch $WEBSHOP_BRANCH
-          # //// Neoffice — OUR payments, not upstream's: the shop concludes a card payment on the receipt our
-          # //// Stripe Settings writes (payments.utils.stripe_receipt, maintenance#1807), and the tests of that
-          # //// conclusion lay the receipt through it. With upstream's payments they skipped themselves in
-          # //// silence, and a green run proved nothing about the conclusion. The app is fetched, not installed
-          # //// on the site: it only has to import.
-          bench get-app https://github.com/bvisible/payments --branch $WEBSHOP_BRANCH
-          # //// Neoffice — the people a test acts as (frappe.tests.roles, maintenance#2125) live in OUR frappe only,
-          # //// and this CI runs upstream's on purpose. Only that file is fetched: a test module that imports it
-          # //// would otherwise die on import here, and the run goes red without having played a single test.
-          curl -fsSL "https://raw.githubusercontent.com/bvisible/frappe/$WEBSHOP_BRANCH/frappe/tests/roles.py" -o apps/frappe/frappe/tests/roles.py
-          bench get-app $GITHUB_WORKSPACE
+          bench get-app payments --branch $WEBSHOP_BRANCH
+          bench get-app webshop $GITHUB_WORKSPACE
+          bench setup requirements --dev
           bench new-site --db-root-password root --admin-password admin test_site
-          bench --site test_site install-app erpnext
           bench --site test_site install-app webshop
           bench build
         env:
           CI: 'Yes'
-      
-      # //// Neoffice — ERPNext creates "Warehouse Type: Transit" from its setup
-      # //// wizard, not from install-app, and CI never runs the wizard. Building
-      # //// _Test Company then dies on create_default_warehouses with
-      # //// "Could not find Warehouse Type: Transit" — before a single webshop
-      # //// test starts.
-      # //// Called straight through the bench python rather than `bench execute`:
-      # //// that command falls back to `eval(method + "(...)")` when its own
-      # //// lookup raises, which reports "NameError: name 'erpnext' is not
-      # //// defined" and hides whatever actually failed.
-      # //// Heredoc, not `python -c "..."`: a double quote anywhere in the script
-      # //// — in a comment, even — closes bash's argument, and the rest of the
-      # //// lines run as shell commands. That is how a previous version reported
-      # //// "before_tests: command not found" while claiming the fixtures had
-      # //// been installed. Quoted delimiter, so bash substitutes nothing.
-      - name: Install setup-wizard fixtures
-        working-directory: /home/runner/frappe-bench/sites
-        run: |
-          ../env/bin/python <<'PY'
-          import frappe
-          frappe.init(site='test_site')
-          frappe.connect()
-
-          # Frappe's own: Gender, Salutation. ERPNext's test User records link to
-          # a Gender, so their creation dies on 'Could not find Gender: Female'.
-          from frappe.desk.page.setup_wizard.install_fixtures import install as frappe_fixtures
-          frappe_fixtures()
-
-          # ERPNext's: Warehouse Type, Territory, UOMs... A country is required -
-          # install() builds the root Territory from it.
-          from erpnext.setup.setup_wizard.operations.install_fixtures import install
-          install(country='Switzerland')
-
-          # And ERPNext's own test preparation: a company, a fiscal year, the
-          # defaults its test records expect. Frappe only runs the before_tests
-          # hook of the app UNDER TEST - webshop declares none - so on a webshop
-          # run nothing prepares the site at all, and ERPNext's fixtures die on
-          # a missing company.
-          #
-          # Called from here rather than declared as a webshop hook on purpose:
-          # it enables every role for Administrator and rewrites defaults, which
-          # has no business running against a real site.
-          from erpnext.setup.utils import before_tests
-          before_tests()
-
-          frappe.db.commit()
-          print('Genders:', frappe.get_all('Gender', pluck='name'))
-          print('Warehouse Types:', frappe.get_all('Warehouse Type', pluck='name'))
-          print('Companies:', frappe.get_all('Company', pluck='name'))
-          PY
-
-      # //// Neoffice — module by module, and the run fails on the first red one.
-      # ////
-      # //// `run-tests --app webshop` is kept below as a separate, informative
-      # //// step: four modules do not pass on a fresh site and pretending
-      # //// otherwise is how this workflow came to be ignored in the first place.
-      # //// Three of them (shopping_cart, website_item, product_data_engine) are
-      # //// built on ERPNext's own test fixtures; multi_warehouse builds masters
-      # //// in setUpClass without committing them, so it only ever passed where a
-      # //// previous run had left them behind.
-      # //// Neoffice — the blocking list above is hand-written, so a new test file runs nowhere
-      # //// until someone remembers to add it. That is not hypothetical: the three tests covering
-      # //// the carousel's brand filter were written, committed, and would never have run
-      # //// (2026-09-16). This step fails when a test module on disk is in neither list, so the
-      # //// next new file is caught by the pipeline rather than by luck.
-      #
-      # //// UNTRIAGED is a backlog, not a blessing: these modules predate the guard and nobody has
-      # //// checked whether they are red, upstream, or simply forgotten. Move one up into the
-      # //// blocking list as soon as it is known green — never add a new file here to go green.
-      - name: Every test module is either blocking or knowingly untriaged
-        run: |
-          python3 - <<'GUARD'
-          import pathlib, re, sys
-
-          UNTRIAGED = {
-              "webshop.webshop.doctype.webshopsi_settings.test_webshopsi_settings",
-              "webshop.webshop.doctype.website_item.test_website_item",
-              "webshop.webshop.multi_warehouse.test_multi_warehouse",
-              "webshop.webshop.product_data_engine.test_item_group_product_data_engine",
-              "webshop.webshop.product_data_engine.test_product_data_engine",
-              "webshop.webshop.shopping_cart.test_shopping_cart",
-              "webshop.webshop.utils.test_payment_methods",
-              "webshop.webshop.utils.test_variant_image",
-          }
-          ci = pathlib.Path(".github/workflows/ci.yml").read_text()
-          listed = set(re.findall(r"^\s+(webshop\.[A-Za-z0-9_.]+)\s*\\?\s*$", ci, re.M))
-          on_disk = {
-              str(p.with_suffix("")).replace("/", ".")
-              for p in pathlib.Path(".").rglob("test_*.py")
-              if "node_modules" not in p.parts
-          }
-          orphans = sorted(on_disk - listed - UNTRIAGED)
-          gone = sorted(m for m in listed | UNTRIAGED if m not in on_disk)
-          for m in orphans:
-              print(f"::error::{m} is a test module that no CI step runs — add it to the blocking list above")
-          for m in gone:
-              print(f"::error::{m} is named in the workflow but has no file — remove it")
-          print(f"{len(on_disk)} test modules, {len(listed)} blocking, {len(UNTRIAGED)} untriaged")
-          sys.exit(1 if orphans or gone else 0)
-          GUARD
 
       - name: Run Tests
         working-directory: /home/runner/frappe-bench
         run: |
           bench --site test_site set-config allow_tests true
-          failed=""
-          # //// Neoffice — the two source-reading (ast) tests of #739 and #953 were merged without
-          # //// being listed here, and the guard above turned the whole workflow red on every push
-          # //// since. They import nothing of the app and need no fixture, so they are blocking.
-          # //// Neoffice — the payment-request release test of #951 joins them: it replaces the database by a
-          # //// stand-in and needs no site fixture either.
-          # //// Neoffice — the POST-only checkout test of #1721 joins them too: it reads Frappe's method
-          # //// tables and needs no site fixture. Left out of this list, the guard below turned the whole
-          # //// workflow red on every push.
-          # //// Neoffice — test_loyalty_rights (the shop under upstream v15.123.0's Customer, Payment Entry
-          # //// and Item checks) is blocking from its first push: on stock ERPNext those checks are real.
-          # //// Neoffice — test_pending_order (the card payment raised on a placeholder order, #1802) too: it runs
-          # //// the checkout under the Payment Request checks stock ERPNext has.
-          # //// Neoffice — test_page_addresses (the shop's English addresses and their old ones, #1862) reads
-          # //// the route rules and the templates and needs no site fixture either.
-          # //// Neoffice — the reseller catalogue (2026-10-30): the markup arithmetic is pure and needs no
-          # //// site; the access rule reads real customers in a tree of groups of its own, green on the clone.
-          # //// Neoffice — the brand page: the field checks and the logo are pure (Pillow only); test_my_brand runs
-          # //// the endpoints on a published item priced on two lists, the proof that a catalogue prints each
-          # //// reseller's own price.
-          # //// Neoffice — the product sheet (lot 1): the pictures are pure (Pillow only); test_sheet makes the sheet
-          # //// of real items and, where the bench has the Chrome PDF generator's Chromium, its PDF — a bench
-          # //// without it (this site) skips those two tests, and the count of skipped says so.
-          # //// Neoffice — the partner API (reseller catalogue, lot 4): test_partner_access (the request, staff's
-          # //// decision, the key, the 401s) and test_partner_v1 (the reads at each customer's price, the orders, the
-          # //// idempotency, the door) run on the same small shop; neither needs Chromium.
-          # //// test_integration_page runs the page's own script under Node with a server that answers 429 and 502: the
-          # //// "Make a key" button must end with a message, as frappe.call's never did (Node is on the runner).
-          # //// Neoffice — the reseller's files and feed (lot 3): test_tables writes and reads back the CSV, the JSON
-          # //// and the workbook from lines written by hand and needs no site; test_rows, test_files and test_feed
-          # //// run on the same small shop as the catalogues' tests and need no Chromium — a file is not a PDF.
-          # //// Neoffice — multilingual lot 5 (#2033): the feed of an additional language and its readiness line,
-          # //// and the documents read in the language of their buyer (cart lines, order, mails). Both script the
-          # //// theme's side (a fake engine, patched readers, texts handed in) and read no Content Translation
-          # //// table, so a site without the theme runs them.
-          # //// Neoffice — the transfer path under upstream's checks (#2056): a portal customer's order and its
-          # //// Payment Request, with the lines stock ERPNext has put on the fork (`upstream_checks`).
-          # //// Neoffice — a payment method whose row names payment terms (#2114): the buyer's session cannot read the
-          # //// template on stock ERPNext, so the shop asks for the schedule with its own rights; the last class reads the
-          # //// sources and needs no fixture. The witness inside fails if this ERPNext lacks the guard (a green run would
-          # //// prove nothing).
-          # //// Neoffice — the checkout's own dialogs (#2057): every label the script asks for is seeded by the page, and
-          # //// the confirmation is given labels, not an options object. Reads two files, needs no site.
-          # //// Neoffice — the listing's filters on models, the order of an attribute's values and the chip of an active
-          # //// filter (maintenance#3343, #3344, #3346): four files no step ran yet.
-          # //// Neoffice — a card the shop sold goes with its sale (maintenance#2816): cancelled or returned, the
-          # //// invoice takes the card back, played through the invoice's own hooks on the same small shop.
-          # //// Neoffice — the sheet of a quote, an order and an invoice and the card of a list (test_account_documents, 18.12.2026):
-          # //// reads the template, the style sheet and the row builder, needs no site. It replaces test_order_page_lets_the_staff_in:
-          # //// the loyalty redemption factor that file tested left the order page (points are used at the checkout only).
-          for m in \
-            webshop.controllers.test_payment_handler \
-            webshop.controllers.test_payment_mode_enabled \
-            webshop.webshop.doctype.item_review.test_item_review \
-            webshop.webshop.doctype.website_item.test_neoffice_auto_recommendations \
-            webshop.webshop.doctype.webshop_settings.test_webshop_settings \
-            webshop.webshop.doctype.wishlist.test_wishlist \
-            webshop.webshop.shopping_cart.test_checkout_addresses \
-            webshop.templates.pages.test_checkout_post_only \
-            webshop.templates.pages.test_order_payment \
-            webshop.templates.pages.test_order_sheet_totals \
-            webshop.templates.pages.test_payment_success \
-            webshop.controllers.test_audit_guards_w2 \
-            webshop.webshop.shopping_cart.test_audit_guards_w3 \
-            webshop.webshop.shopping_cart.test_audit_guards_w1 \
-            webshop.webshop.shopping_cart.test_portal_guards \
-            webshop.webshop.test_multi_site \
-            webshop.webshop.utils.test_brand_carousel \
-            webshop.webshop.utils.test_carousel_cache \
-            webshop.webshop.utils.test_discount_query \
-            webshop.webshop.variant_selector.test_variant_selector \
-            webshop.webshop.utils.test_used_items \
-            webshop.webshop.doctype.cross_sell_offer.test_cross_sell_offer \
-            webshop.webshop.utils.test_follow_ups \
-            webshop.webshop.tests.test_desk \
-            webshop.webshop.tests.test_shop_by_category \
-            webshop.webshop.tests.test_item_group_page \
-            webshop.webshop.tests.test_product_card \
-            webshop.webshop.utils.test_promises \
-            webshop.webshop.tests.test_product_page \
-            webshop.webshop.utils.test_videos \
-            webshop.webshop.product_data_engine.test_second_hand_toggle \
-            webshop.webshop.tests.test_account_pages \
-            webshop.webshop.tests.test_account_menu \
-            webshop.webshop.tests.test_account_look \
-            webshop.webshop.tests.test_page_addresses \
-            webshop.webshop.utils.test_store_hours \
-            webshop.webshop.utils.test_holidays \
-            webshop.webshop.assistant.test_assistant \
-            webshop.webshop.assistant.test_usage \
-            webshop.webshop.assistant.test_flags \
-            webshop.webshop.assistant.test_unanswered \
-            webshop.webshop.assistant.test_samples \
-            webshop.webshop.assistant.quality.test_classify \
-            webshop.webshop.utils.test_throttle \
-            webshop.webshop.tests.test_assistant_links \
-            webshop.webshop.tests.test_site_menu_links \
-            webshop.webshop.tests.test_site_sales_terms \
-            webshop.webshop.shopping_cart.test_shop_rights \
-            webshop.webshop.shopping_cart.test_tax_builder \
-            webshop.webshop.shopping_cart.test_loyalty_rights \
-            webshop.webshop.shopping_cart.test_pending_order \
-            webshop.webshop.shopping_cart.test_a_staff_account_is_not_a_shop_customer \
-            webshop.webshop.quick_order.test_quick_order \
-            webshop.webshop.tests.test_stylesheet_inks \
-            webshop.webshop.utils.test_product_carousel \
-            webshop.webshop.tests.test_carousel_styles \
-            webshop.webshop.tests.test_mobile_menu_styles \
-            webshop.webshop.tests.test_tooltip_widths \
-            webshop.webshop.tests.test_no_shadowed_definitions \
-            webshop.webshop.tests.test_cart_is_never_locked \
-            webshop.webshop.utils.test_address \
-            webshop.webshop.utils.test_localized_labels \
-            webshop.webshop.tests.test_gift_card_families \
-            webshop.webshop.seo.test_seo \
-            webshop.webshop.seo.test_language_links \
-            webshop.webshop.seo.test_structured_data \
-            webshop.webshop.auth.test_account_opening \
-            webshop.webshop.auth.test_code_sign_in \
-            webshop.webshop.seo.test_variants \
-            webshop.webshop.seo.test_alt_text \
-            webshop.webshop.seo.test_listing_ssr \
-            webshop.webshop.tests.test_public_settings \
-            webshop.webshop.tests.test_payment_references \
-            webshop.webshop.tests.test_account_documents \
-            webshop.webshop.seo.feeds.test_google_feed \
-            webshop.webshop.product_data_engine.test_brand_pages \
-            webshop.webshop.product_data_engine.test_listing_scope \
-            webshop.webshop.shopping_cart.test_variant_prices \
-            webshop.webshop.utils.test_renditions \
-            webshop.webshop.report.catalogue_ready_for_google.test_catalogue_ready_for_google \
-            webshop.webshop.seo.test_page_meta \
-            webshop.webshop.seo.test_suggestions \
-            webshop.webshop.seo.test_indexnow \
-            webshop.webshop.seo.test_llms \
-            webshop.webshop.seo.test_ai_referrals \
-            webshop.webshop.seo.test_score \
-            webshop.webshop.product_data_engine.test_references \
-            webshop.webshop.product_data_engine.test_attribute_value_order \
-            webshop.webshop.product_data_engine.test_model_attribute_filters \
-            webshop.webshop.product_data_engine.test_model_stock_filter \
-            webshop.webshop.utils.test_filter_chip_label \
-            webshop.webshop.tests.test_engine_callers_match_the_engine \
-            webshop.webshop.tests.test_gift_card_codes_are_not_predictable \
-            webshop.webshop.tests.test_a_gift_card_sold_without_vat_pays_as_a_payment \
-            webshop.webshop.tests.test_portal_address_book \
-            webshop.webshop.tests.test_payment_request_release_undoes_a_refused_cancel \
-            webshop.webshop.page_renderers.test_maintenance_renderer \
-            webshop.templates.payments.test_paypal_owns_the_cart \
-            webshop.webshop.shopping_cart.test_administrator_is_not_a_shop_customer \
-            webshop.webshop.catalogue.test_markup \
-            webshop.webshop.catalogue.test_access \
-            webshop.webshop.catalogue.test_languages \
-            webshop.webshop.catalogue.test_share \
-            webshop.webshop.catalogue.test_brand \
-            webshop.webshop.catalogue.test_logo \
-            webshop.webshop.catalogue.test_my_brand \
-            webshop.webshop.catalogue.test_images \
-            webshop.webshop.catalogue.test_sheet \
-            webshop.webshop.catalogue.test_sheet_links \
-            webshop.webshop.catalogue.test_selection \
-            webshop.webshop.catalogue.test_book \
-            webshop.webshop.catalogue.test_catalogue_api \
-            webshop.webshop.catalogue.test_tables \
-            webshop.webshop.catalogue.test_rows \
-            webshop.webshop.catalogue.test_files \
-            webshop.webshop.catalogue.test_feed \
-            webshop.webshop.seo.feeds.test_google_languages \
-            webshop.webshop.utils.test_language_of_documents \
-            webshop.webshop.partner_api.test_partner_access \
-            webshop.webshop.partner_api.test_partner_v1 \
-            webshop.webshop.partner_api.test_integration_page \
-            webshop.webshop.shopping_cart.test_offline_payment_rights \
-            webshop.webshop.tests.test_checkout_labels \
-            webshop.webshop.tests.test_catalogue_controls_have_names \
-            webshop.webshop.tests.test_debtors_account_reads_the_payment_methods \
-            webshop.webshop.tests.test_a_payment_method_without_its_configuration_does_not_break_the_checkout \
-            webshop.webshop.tests.test_the_invoice_method_finds_its_template_without_a_path \
-            webshop.webshop.tests.test_a_gift_card_holder_sees_its_balance \
-            webshop.webshop.tests.test_a_shop_gift_card_goes_with_the_sale_that_created_it \
-            webshop.webshop.tests.test_a_signup_takes_an_address_and_nothing_else \
-            webshop.webshop.tests.test_the_desk_script_of_a_coupon_does_not_write_a_balance \
-            webshop.webshop.shopping_cart.test_payment_terms_rights \
-            webshop.webshop.shopping_cart.test_unpriceable_shipping_rule \
-            webshop.webshop.shopping_cart.test_item_inquiry \
-            webshop.webshop.tests.test_goods_reserved_for_another_warehouse
-          do
-            echo "::group::$m"
-            bench --site test_site run-tests --module $m || failed="$failed $m"
-            echo "::endgroup::"
-          done
-          if [ -n "$failed" ]; then
-            echo "::error::failed modules:$failed"
-            exit 1
-          fi
-        env:
-          TYPE: server
-
-      # //// Informative: what the whole suite does on a fresh site, including the
-      # //// modules we know to be red. Do not silence it — read it.
-      - name: Full suite (informative)
-        continue-on-error: true
-        working-directory: /home/runner/frappe-bench
-        run: bench --site test_site run-tests --app webshop
+          bench --site test_site run-tests --app webshop
         env:
           TYPE: server

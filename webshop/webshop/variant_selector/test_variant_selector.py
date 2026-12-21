@@ -1,6 +1,7 @@
 import frappe
 from erpnext.controllers.item_variant import create_variant
-from frappe.tests.utils import FrappeTestCase
+from erpnext.stock.doctype.item.test_item import make_item
+from frappe.tests import IntegrationTestCase
 
 from webshop.webshop.doctype.webshop_settings.test_webshop_settings import (
 	setup_webshop_settings,
@@ -12,6 +13,7 @@ from webshop.webshop.variant_selector.utils import get_next_attribute_and_values
 # //// installed in French: every test errored before its first assertion (0971ecdb0a, 2026-08-29 "réparer la suite Python et trois défauts qu'elle cachait").
 # //// TO REVIEW: several helpers and constants in this file are named in French
 # //// (reconstruire_cache_variantes, _reactiver) — RULE #00.
+# //// Neoffice (16) — renamed here: rebuild_variant_cache, create_attribute, _reenable, _purge.
 from webshop.webshop.tests.utils import (
 	default_company,
 	make_test_item,
@@ -26,7 +28,7 @@ test_dependencies = ["Item"]
 
 # //// Neoffice — added helper: the variant cache has to be rebuilt explicitly, or the
 # //// test read what a previous run left behind.
-def reconstruire_cache_variantes(item_code):
+def rebuild_variant_cache(item_code):
 	"""Rebuild the variant cache here and now.
 
 	The document hook only enqueues it on the "long" queue, and a queued job
@@ -40,24 +42,24 @@ def reconstruire_cache_variantes(item_code):
 	cache.build_cache()
 
 
-def creer_attribut(nom, valeurs):
+def create_attribute(name, values):
 	"""An Item Attribute and its values, created only if the site lacks them."""
-	if frappe.db.exists("Item Attribute", nom):
+	if frappe.db.exists("Item Attribute", name):
 		return
 	frappe.get_doc(
 		{
 			"doctype": "Item Attribute",
-			"attribute_name": nom,
+			"attribute_name": name,
 			# Single-letter abbreviations, as ERPNext's own fixtures use: the
 			# variant codes below ("Test-Tshirt-Temp-S-R") are built from them.
 			"item_attribute_values": [
-				{"attribute_value": v, "abbr": v[0].upper()} for v in valeurs
+				{"attribute_value": v, "abbr": v[0].upper()} for v in values
 			],
 		}
 	).insert(ignore_permissions=True)
 
 
-class TestVariantSelector(FrappeTestCase):
+class TestVariantSelector(IntegrationTestCase):
 	@classmethod
 	def setUpClass(cls):
 		super().setUpClass()
@@ -66,12 +68,12 @@ class TestVariantSelector(FrappeTestCase):
 		# //// 2026-08-26 "la suite ne laisse plus rien derrière elle").
 		# Whatever an earlier run committed is still in the database, and
 		# create_variant would hit "Duplicate entry 'Test-Tshirt-Temp-L-R'".
-		cls._purger()
+		cls._purge()
 
 		# "Test Size" and "Test Colour" are ERPNext test fixtures, absent from a
 		# real site: create them here so this suite carries its own data.
-		creer_attribut("Test Size", ("Large", "Medium", "Small"))
-		creer_attribut("Test Colour", ("Red", "Green"))
+		create_attribute("Test Size", ("Large", "Medium", "Small"))
+		create_attribute("Test Colour", ("Red", "Green"))
 
 		template_item = make_test_item(
 			"Test-Tshirt-Temp",
@@ -113,27 +115,27 @@ class TestVariantSelector(FrappeTestCase):
 		frappe.db.commit()
 
 	@classmethod
-	def _purger(cls):
-		for nom in frappe.get_all(
+	def _purge(cls):
+		for name in frappe.get_all(
 			"Website Item", filters={"item_code": ("like", "Test-Tshirt-Temp%")}, pluck="name"
 		):
-			frappe.delete_doc("Website Item", nom, force=True, ignore_permissions=True)
-		for nom in frappe.get_all("Item Price", filters={"item_code": ("like", "Test-Tshirt-Temp%")}, pluck="name"):
-			frappe.delete_doc("Item Price", nom, force=True, ignore_permissions=True)
+			frappe.delete_doc("Website Item", name, force=True, ignore_permissions=True)
+		for name in frappe.get_all("Item Price", filters={"item_code": ("like", "Test-Tshirt-Temp%")}, pluck="name"):
+			frappe.delete_doc("Item Price", name, force=True, ignore_permissions=True)
 		# Variants before their template: the template cannot go while they link to it.
-		for nom in frappe.get_all(
+		for name in frappe.get_all(
 			"Item",
 			filters={"item_code": ("like", "Test-Tshirt-Temp-%")},
 			pluck="name",
 		):
-			frappe.delete_doc("Item", nom, force=True, ignore_permissions=True)
+			frappe.delete_doc("Item", name, force=True, ignore_permissions=True)
 		if frappe.db.exists("Item", "Test-Tshirt-Temp"):
 			frappe.delete_doc("Item", "Test-Tshirt-Temp", force=True, ignore_permissions=True)
 		frappe.db.commit()
 
 	@classmethod
 	def tearDownClass(cls):
-		cls._purger()
+		cls._purge()
 		super().tearDownClass()
 
 	def test_item_attributes(self):
@@ -161,8 +163,8 @@ class TestVariantSelector(FrappeTestCase):
 		# see no small tshirt at all, and that one then fails for a reason of our
 		# own making. It used to be re-enabled after the assertion below — which
 		# is to say, never, on the run where the assertion failed.
-		self.addCleanup(reconstruire_cache_variantes, "Test-Tshirt-Temp")
-		self.addCleanup(self._reactiver, small_variant.name)
+		self.addCleanup(rebuild_variant_cache, "Test-Tshirt-Temp")
+		self.addCleanup(self._reenable, small_variant.name)
 
 		small_variant.disabled = 1
 		# //// Neoffice — see above.
@@ -170,7 +172,7 @@ class TestVariantSelector(FrappeTestCase):
 		# save() only enqueues the rebuild, on the "long" queue, and enqueue does
 		# not run inline under tests (is_async=True, now=False). Without this the
 		# cache still holds the disabled variant and the count below reads 3.
-		reconstruire_cache_variantes("Test-Tshirt-Temp")
+		rebuild_variant_cache("Test-Tshirt-Temp")
 
 		attr_data = get_attributes_and_values("Test-Tshirt-Temp")
 
@@ -178,8 +180,8 @@ class TestVariantSelector(FrappeTestCase):
 		self.assertEqual(len(attr_data[0]["values"]), 2)  # ['Medium', 'Large']
 
 	# //// Neoffice — see above.
-	def _reactiver(self, nom):
-		frappe.db.set_value("Item", nom, "disabled", 0)
+	def _reenable(self, name):
+		frappe.db.set_value("Item", name, "disabled", 0)
 
 	def test_next_item_variant_values(self):
 		"""

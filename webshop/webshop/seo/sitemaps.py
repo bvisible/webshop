@@ -128,7 +128,7 @@ def _product_links(website_profile=None):
 		for row in frappe.get_all(
 			"Item Price",
 			filters={"price_list": price_list, "item_code": ["in", codes]},
-			fields=["item_code", "max(modified) as changed"],
+			fields=["item_code", {"MAX": "modified", "as": "changed"}],
 			group_by="item_code",
 		):
 			price_changes[row.item_code] = row.changed

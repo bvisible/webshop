@@ -8,7 +8,7 @@ from erpnext.utilities.product import get_price
 from frappe import _
 # //// Neoffice — Document, for the annotation of make_website_item (see there).
 from frappe.model.document import Document
-from frappe.utils import cint, cstr, flt, random_string
+from frappe.utils import cint, cstr, flt, get_email_address, random_string
 from frappe.website.doctype.website_slideshow.website_slideshow import get_slideshow
 from frappe.website.website_generator import WebsiteGenerator
 
@@ -728,7 +728,7 @@ class WebsiteItem(WebsiteGenerator):
 				# Get customer group from the current customer if logged in
 				if frappe.session.user != "Guest":
 					customer = frappe.db.get_value("Customer", 
-						{"email_id": frappe.session.user}, 
+						{"email_id": get_email_address()},  # //// Neoffice (16) — by e-mail, not the user ID
 						["customer_group", "name"], 
 						as_dict=True
 					)
@@ -1023,7 +1023,7 @@ def check_if_user_is_customer(user=None):
 	if not user:
 		user = frappe.session.user
 
-	contact_name = get_contact_name(user)
+	contact_name = get_contact_name(get_email_address(user))
 	customer = None
 
 	if contact_name:

@@ -580,7 +580,7 @@ def create_user_and_customer_if_not_exists(email, first_name=None):
 	# //// _Test Customer, the customer-specific pricing rule stopped applying, and
 	# //// the test failed on 10% instead of 25% — for a reason nothing on screen
 	# //// connected to the missing Contact. Every step below is idempotent instead.
-	if not frappe.db.exists("User", email):
+	if not frappe.db.exists("User", {"email": email}):
 		frappe.get_doc(
 			{
 				"doctype": "User",

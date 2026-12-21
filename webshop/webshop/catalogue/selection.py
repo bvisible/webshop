@@ -171,7 +171,7 @@ def _carried():
 	direct = {
 		row.item_group: row.total
 		for row in frappe.get_all(
-			"Website Item", fields=["item_group", "count(name) as total"], filters=scope(), group_by="item_group"
+			"Website Item", fields=["item_group", {"COUNT": "name", "as": "total"}], filters=scope(), group_by="item_group"
 		)
 		if row.item_group
 	}
@@ -206,7 +206,7 @@ def choices():
 		{"name": row.brand, "count": row.total}
 		for row in frappe.get_all(
 			"Website Item",
-			fields=["brand", "count(name) as total"],
+			fields=["brand", {"COUNT": "name", "as": "total"}],
 			filters={**scope(), "brand": ["is", "set"]},
 			group_by="brand",
 			order_by="brand asc",

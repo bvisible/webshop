@@ -267,7 +267,8 @@ class ProductFiltersBuilder:
 			row.item_group: row.total
 			for row in frappe.get_all(
 				"Website Item",
-				fields=["item_group", "count(name) as total"],
+				# //// Neoffice (16) — version-16 refuses a SQL function written as a string
+				fields=["item_group", {"COUNT": "name", "as": "total"}],
 				filters=filters,
 				or_filters=or_filters,
 				group_by="item_group",
@@ -296,7 +297,7 @@ class ProductFiltersBuilder:
 			row.brand: row.total
 			for row in frappe.get_all(
 				"Website Item",
-				fields=["brand", "count(name) as total"],  # //// Neoffice — one grouped count
+				fields=["brand", {"COUNT": "name", "as": "total"}],  # //// Neoffice — one grouped count
 				filters=filters,
 				or_filters=or_filters,
 				group_by="brand",

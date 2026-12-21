@@ -3,6 +3,7 @@ from frappe.custom.doctype.custom_field.custom_field import create_custom_field
 
 from webshop.webshop.utils.setup import has_ecommerce_fields
 
+
 def execute():
 	"Add Field Filters, that are not standard fields in Website Item, as Custom Fields."
 

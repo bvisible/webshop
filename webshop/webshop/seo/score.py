@@ -209,7 +209,7 @@ def reviews_of(website_item: str) -> tuple[int, float | None]:
 	row = frappe.get_all(
 		"Item Review",
 		filters={"website_item": website_item},
-		fields=["count(name) as reviews", "avg(rating) as rating"],
+		fields=[{"COUNT": "name", "as": "reviews"}, {"AVG": "rating", "as": "rating"}],
 	)
 	count = cint(row[0].reviews) if row else 0
 	return count, (flt(row[0].rating) * 5 if count else None)

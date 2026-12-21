@@ -2091,3 +2091,7 @@ input[disabled][title] {
 		border-radius: var(--wsh-radius);
 	}
 }
+
+.w-fit {
+	width: fit-content !important;
+}

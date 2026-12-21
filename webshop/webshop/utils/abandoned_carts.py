@@ -137,7 +137,8 @@ def send_reminder(cart, step, settings, delays, previous_coupon=None):
 	language = mail_language(
 		quotation.get("language"),
 		frappe.db.get_value("Customer", quotation.party_name, "language"),
-		frappe.db.get_value("User", cart.contact_email, "language"),
+		# //// Neoffice (16) — found by e-mail: the user ID is no longer necessarily it
+		frappe.db.get_value("User", {"email": cart.contact_email}, "language"),
 	)
 	subject_text = body_text = None
 	if language:

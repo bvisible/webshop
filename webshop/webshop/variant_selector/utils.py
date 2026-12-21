@@ -80,7 +80,7 @@ def get_attributes_and_values(item_code):
 	attribute_list = [a.attribute for a in attributes]
 
 	valid_options = {}
-	for item_code, attribute, attribute_value in item_variants_data:
+	for _item_code, attribute, attribute_value in item_variants_data:
 		if attribute in attribute_list:
 			valid_options.setdefault(attribute, set()).add(attribute_value)
 
@@ -98,7 +98,9 @@ def get_attributes_and_values(item_code):
 	"""
 	for attr_name in attribute_list:
 		if attr_name not in ordered_attribute_value_map:
-			numeric_list = sorted([i for i in valid_options[attr_name] if i.replace(".","").isnumeric()], key=float)
+			numeric_list = sorted(
+				[i for i in valid_options[attr_name] if i.replace(".", "").isnumeric()], key=float
+			)
 			ordered_attribute_value_map[attr_name] = numeric_list
 
 	# build attribute values in idx order
@@ -184,7 +186,7 @@ def get_next_attribute_and_values(item_code, selected_attributes):
 		if exact_match and len(exact_match) == 1:
 			product_id = exact_match[0]
 		elif filtered_items_count == 1:
-			product_id = list(filtered_items)[0]
+			product_id = next(iter(filtered_items))
 
 	if product_id:
 		warehouse = frappe.get_cached_value(

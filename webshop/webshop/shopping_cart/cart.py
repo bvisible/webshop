@@ -21,7 +21,7 @@ from frappe.rate_limiter import rate_limit  # //// Neoffice — see check_gift_c
 from frappe.contacts.doctype.address.address import get_address_display
 from frappe.contacts.doctype.contact.contact import get_contact_name
 # //// Neoffice — get_url and validate_email_address: the product question (create_lead_for_item_inquiry)
-from frappe.utils import cint, cstr, flt, get_fullname, get_url, validate_email_address
+from frappe.utils import cint, cstr, flt, get_email_address, get_fullname, get_url, validate_email_address
 from frappe.utils.nestedset import get_root_of
 
 # //// Neoffice — see webshop/shopping_cart/shop_rights.py (#277): upstream v15 checks
@@ -703,7 +703,8 @@ def send_gift_card_balance(card_name, order, spent, left):
 	row = frappe.db.get_value("Sales Order", order, ["contact_email", "owner", "currency"], as_dict=True)
 	if not row:
 		return
-	recipient = row.contact_email or (row.owner if row.owner not in ("Administrator", "Guest") else None)
+	# //// Neoffice (16) — the owner is a user ID: its e-mail is read
+	recipient = row.contact_email or (get_email_address(row.owner) if row.owner not in ("Administrator", "Guest") else None)
 	if not recipient or not frappe.utils.validate_email_address(recipient):
 		return
 	card = frappe.db.get_value("Coupon Code", card_name, ["coupon_code", "valid_upto"], as_dict=True) or frappe._dict()
@@ -1151,7 +1152,7 @@ def _find_existing_line_warehouse(item_code):
 				"Quotation",
 				{
 					"party_name": party.name,
-					"contact_email": frappe.session.user,
+					"contact_email": get_email_address(),  # //// Neoffice (16) — stored as the e-mail
 					"order_type": "Shopping Cart",
 					"docstatus": 0,
 				},
@@ -1322,7 +1323,7 @@ def _existing_cart_qty(item_code, warehouse=None):
 				"Quotation",
 				{
 					"party_name": party.name,
-					"contact_email": frappe.session.user,
+					"contact_email": get_email_address(),  # //// Neoffice (16) — stored as the e-mail
 					"order_type": "Shopping Cart",
 					"docstatus": 0,
 				},
@@ -2426,12 +2427,13 @@ def _get_cart_quotation_unstamped(party=None):
 				return None
 			return None
 
+	email = get_email_address()
 	quotation = frappe.get_all(
 		"Quotation",
 		fields=["name"],
 		filters={
 			"party_name": party.name,
-			"contact_email": frappe.session.user,
+			"contact_email": email,
 			"order_type": "Shopping Cart",
 			"docstatus": 0,
 		},
@@ -2476,6 +2478,7 @@ def _get_cart_quotation_unstamped(party=None):
 		# //// the Customer, preferring the primary one, and create one if there is none —
 		# //// without a contact the quotation cannot be turned into an invoice (912b84dbf6,
 		# //// 2025-06-25 "Fix bug contact, shipping rules and image mobile").
+		# //// Neoffice (16) — the address is `email` (get_email_address, upstream 16): the user ID is no longer it
 		# Get contact that belongs to this customer
 		contact_person = None
 		if party.name:
@@ -2498,13 +2501,13 @@ def _get_cart_quotation_unstamped(party=None):
 				# If no contact exists for this customer, try to create one
 				try:
 					contact = frappe.new_doc("Contact")
-					contact.first_name = frappe.db.get_value("User", frappe.session.user, "first_name") or frappe.session.user.split("@")[0]
+					contact.first_name = frappe.db.get_value("User", frappe.session.user, "first_name") or (email or frappe.session.user).split("@")[0]
 					contact.append("links", {
 						"link_doctype": party.doctype,
 						"link_name": party.name
 					})
 					contact.append("email_ids", {
-						"email_id": frappe.session.user,
+						"email_id": email,
 						"is_primary": 1
 					})
 					contact.flags.ignore_permissions = True
@@ -2514,7 +2517,7 @@ def _get_cart_quotation_unstamped(party=None):
 					# If contact creation fails, leave contact_person as None
 					qdoc.contact_person = None
 		
-		qdoc.contact_email = frappe.session.user
+		qdoc.contact_email = email
 
 		qdoc.flags.ignore_permissions = True
 		# //// Neoffice — #277: set_missing_values prices every row through get_item_details,
@@ -2548,7 +2551,7 @@ def update_party(fullname, company_name=None, mobile_no=None, phone=None):
 		if cart_settings.company:
 			party.default_currency = frappe.get_cached_value("Company", cart_settings.company, "default_currency")
 
-	contact_name = frappe.db.get_value("Contact", {"email_id": frappe.session.user})
+	contact_name = frappe.db.get_value("Contact", {"email_id": get_email_address()})
 	contact = frappe.get_doc("Contact", contact_name)
 	contact.first_name = fullname
 	contact.last_name = None
@@ -2605,6 +2608,7 @@ def apply_cart_settings(party=None, quotation=None):
 	if quotation.base_rounded_total is None:
 		quotation.base_rounded_total = 0
 
+	# //// Neoffice — read once here, the amounts above are defaulted first.
 	cart_settings = frappe.get_cached_doc("Webshop Settings")
 
 	# //// Neoffice — not wrapped in upstream's system_permissions() (a355cdad44): every caller of apply_cart_settings
@@ -2770,7 +2774,8 @@ def set_taxes(quotation, cart_settings):
 		shipping_address=quotation.shipping_address_name,
 		use_for_shopping_cart=1,
 	)
-	# clear table
+	#
+	# 	# clear table
 	quotation.set("taxes", [])
 
 	# append taxes
@@ -2933,7 +2938,9 @@ def get_party(user=None, ignore_permissions=False):
 		return None
 
 	# Try to find via Contact
-	contact_name = get_contact_name(user)
+	# //// Neoffice (16) — by the user's e-mail, as upstream 16 does
+	email = get_email_address(user)
+	contact_name = get_contact_name(email)
 	party = None
 
 	if contact_name:
@@ -2970,7 +2977,7 @@ def get_party(user=None, ignore_permissions=False):
 			AND dl.parenttype = 'Contact'
 			ORDER BY c.creation ASC
 			LIMIT 1
-		""", user, as_dict=True)
+		""", email, as_dict=True)  # //// Neoffice (16) — the e-mail, not the user ID
 		
 		if customer_via_email:
 			party_doctype = "Customer"
@@ -3060,19 +3067,19 @@ def get_party(user=None, ignore_permissions=False):
 		
 		# Create contact with user information only if email is valid
 		contact = None
-		if user and "@" in user:
+		if email and "@" in email:
 			try:
 				contact = frappe.new_doc("Contact")
 				contact.update({
 					"first_name": user_doc.first_name or "",
 					"last_name": user_doc.last_name or "",
 					"full_name": fullname or "",
-					"email_id": user,
+					"email_id": email,
 					"user": user,
 					"is_primary_contact": 1,
 					"is_billing_contact": 1,
 					"email_ids": [{
-						"email_id": user,
+						"email_id": email,
 						"is_primary": 1
 					}]
 				})
@@ -3135,14 +3142,14 @@ def get_party(user=None, ignore_permissions=False):
 			customer.insert(ignore_permissions=True)
 
 			# Only create a contact when the e-mail is a valid one
-			if user and "@" in user:
+			if email and "@" in email:
 				contact = frappe.new_doc("Contact")
 				contact.update({
 					"first_name": user_doc.first_name or "",
 					"last_name": user_doc.last_name or "",
 					"is_primary_contact": 1,
 					"is_billing_contact": 1,
-					"email_ids": [{"email_id": user, "is_primary": 1}]
+					"email_ids": [{"email_id": email, "is_primary": 1}]
 				})
 				contact.append("links", dict(link_doctype="Customer", link_name=customer.name))
 				contact.flags.ignore_mandatory = True
@@ -3164,9 +3171,7 @@ def get_party(user=None, ignore_permissions=False):
 
 		return customer
 	else:
-		customer = frappe.db.get_value(
-			"Portal User", {"user": user}, ["parent"]
-		)
+		customer = frappe.db.get_value("Portal User", {"user": user}, ["parent"])
 
 		if frappe.db.exists("Customer", customer):
 			return frappe.get_doc("Customer", customer)
@@ -3403,7 +3408,6 @@ def get_applicable_shipping_rules(party=None, quotation=None):
 	shipping_rules = get_shipping_rules(quotation)
 
 	if shipping_rules:
-		rule_label_map = frappe.db.get_values("Shipping Rule", shipping_rules, "label")
 		# we need this in sorted order as per the position of the rule in the settings page
 		return [[rule, rule] for rule in shipping_rules]
 
@@ -3661,7 +3665,7 @@ def update_contact_info(first_name, last_name, email=None, phone=None, company_n
 		contact_found = False
 		if quotation.party_name:
 			# Check if a contact exists directly for the user
-			contact_name = get_contact_name(frappe.session.user)
+			contact_name = get_contact_name(get_email_address())  # //// Neoffice (16) — by e-mail
 			if contact_name:
 				contact = frappe.get_doc("Contact", contact_name)
 				contact_found = True
@@ -3831,6 +3835,7 @@ def apply_coupon_code(applied_code: str, applied_referral_sales_partner: str | N
     from erpnext.accounts.doctype.pricing_rule.utils import validate_coupon_code
     validate_coupon_code(coupon_name)
     quotation = _get_cart_quotation()
+    quotation.ignore_pricing_rule = 0  # upstream 16
     
     # //// Neoffice — both families, and the balance is what decides (2026-09-22).
     # //// This read `coupon_type == "Gift Card"` alone, so a card issued by the till
@@ -3935,6 +3940,11 @@ def remove_coupon_code():
 	quotation.temp_coupon_code = ""
 	# Clear coupon code
 	quotation.coupon_code = ""
+	# upstream 16: the referral partner and the percentage leave with the coupon.
+	# //// Neoffice (16) — upstream also sets ignore_pricing_rule = 1 here; not taken: it would switch off
+	# //// every other Pricing Rule of the cart (volume prices, cross-sell offers) until a coupon is applied.
+	quotation.referral_sales_partner = ""
+	quotation.additional_discount_percentage = 0
 	# Clear any gift card information
 	if hasattr(quotation, "gift_card_coupon"):
 		quotation.gift_card_coupon = ""

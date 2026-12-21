@@ -26,7 +26,7 @@ def get(
 	rows = frappe.get_list(
 		"Website Item",
 		filters={"published": 1, "sold": 0, "seo_score_checked_on": ("is", "set")},
-		fields=["seo_google_status as status", "count(name) as products"],
+		fields=["seo_google_status as status", {"COUNT": "name", "as": "products"}],
 		group_by="seo_google_status",
 		order_by="products desc",
 	)

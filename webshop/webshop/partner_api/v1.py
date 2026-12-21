@@ -154,7 +154,7 @@ def list_products(access, args):
 		if needle
 		else None
 	)
-	total = frappe.get_all("Website Item", filters=filters, or_filters=either, fields=["count(name) as total"])[0].total
+	total = frappe.get_all("Website Item", filters=filters, or_filters=either, fields=[{"COUNT": "name", "as": "total"}])[0].total
 	found = frappe.get_all(
 		"Website Item",
 		filters=filters,

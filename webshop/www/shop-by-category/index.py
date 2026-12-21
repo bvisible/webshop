@@ -129,7 +129,7 @@ def _carried_counts(fieldname):
 	"""
 	rows = frappe.get_all(
 		"Website Item",
-		fields=[fieldname, "count(name) as total"],
+		fields=[fieldname, {"COUNT": "name", "as": "total"}],
 		filters=_visible_item_filters(),
 		group_by=fieldname,
 	)

@@ -8,6 +8,7 @@ from frappe import _
 # //// Neoffice — what remove_webshopsi_fees is handed by its Python callers, as opposed to a name from a
 # //// browser.
 from frappe.model.document import Document
+from frappe.utils import get_email_address
 from webshop.webshop.shopping_cart.cart import apply_cart_settings as webshop_apply_cart_settings
 from webshop.webshop.shopping_cart.cart import get_party
 # //// Neoffice — #277: the customer's session reads neither Item nor Account (shop_rights.py).
@@ -138,7 +139,8 @@ def _require_own_cart(quotation_name):
         )
     is_a_cart_of_this_session = (
         row
-        and row.contact_email == frappe.session.user
+        # //// Neoffice (16) — the cart carries the user's e-mail (upstream 16, get_email_address), not the user ID
+        and row.contact_email == get_email_address()
         and row.order_type == "Shopping Cart"
         and row.docstatus == 0
     )

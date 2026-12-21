@@ -1,7 +1,7 @@
 import frappe
 from frappe import _
 # //// Neoffice — what a failure keeps of the caller's text, and the amount of a cart (see below).
-from frappe.utils import cstr, flt, strip_html
+from frappe.utils import cstr, flt, get_email_address, strip_html
 import json
 # //// Neoffice — get_party: whose cart it is (_is_the_session_s_quotation below).
 # //// Neoffice — ensure_gift_card_covers and issued_by_the_till: see create_payment_request, _coupon_of_the_order.
@@ -50,7 +50,8 @@ def _is_the_session_s_quotation(quotation_id):
         cookie = frappe.request.cookies.get("guest_session_id") if frappe.request else None
         return bool(cookie) and row.guest_session_id == cookie
     party = get_party()
-    return bool(party) and row.party_name == party.name and row.contact_email == user
+    # //// Neoffice (16) — the cart carries the user's e-mail (upstream 16, get_email_address), not the user ID
+    return bool(party) and row.party_name == party.name and row.contact_email == get_email_address()
 
 
 def _cart_of_request(payment_request):

@@ -4,7 +4,7 @@
 import frappe
 # //// Neoffice — cint import: needed by the enable_gift_cards catalogue filter below
 # //// (5100ecbe6d: the "gift cards" box finally takes the gift card out of the shop window).
-from frappe.utils import cint, flt
+from frappe.utils import cint, flt, get_email_address
 
 from webshop.webshop.doctype.item_review.item_review import get_customer
 # //// Neoffice — the product info's body without its stock, for the cards (#691 lot 5)
@@ -159,7 +159,7 @@ class ProductQuery:
 		self.discount_threshold = (
 			flt(fields.get("discount")[0]) if fields and fields.get("discount") else None
 		)
-		result, discount_list, website_item_groups, cart_items, count = [], [], [], [], 0
+		result, discount_list, cart_items, count = [], [], [], 0
 
 		if fields:
 			self.build_fields_filters(fields)
@@ -1273,7 +1273,7 @@ class ProductQuery:
 				fields=["name"],
 				filters={
 					"party_name": customer,
-					"contact_email": frappe.session.user,
+					"contact_email": get_email_address(),
 					"order_type": "Shopping Cart",
 					"docstatus": 0,
 				},

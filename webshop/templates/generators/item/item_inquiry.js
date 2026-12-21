@@ -90,7 +90,8 @@ frappe.ready(() => {
 		item = $(e.currentTarget).data('item-code');
 		take_token();
 		if (!['Administrator', 'Guest'].includes(frappe.session.user)) {
-			d.set_value('email_id', frappe.session.user);
+			//// Neoffice (16) — the address the server put on the button (upstream 16), not the user ID
+			d.set_value('email_id', $(e.currentTarget).data('email'));
 			d.set_value('lead_name', frappe.get_cookie('full_name'));
 		}
 

@@ -2,7 +2,7 @@ import frappe
 from frappe import _
 import json
 import uuid
-from frappe.utils import now_datetime, add_days, cstr, flt
+from frappe.utils import now_datetime, add_days, cstr, flt, get_email_address
 from webshop.webshop.shopping_cart.cart import guess_territory, set_price_list_and_rate, set_taxes, _apply_shipping_rule, get_party, apply_cart_settings, decorate_quotation_doc, get_cart_quotation, _get_cart_quotation, is_gift_card_item
 from webshop.webshop.doctype.webshop_settings.webshop_settings import get_shopping_cart_settings
 # //// Neoffice — #277: see shop_rights.py. Upstream v15 checks Item and Account read on
@@ -282,7 +282,7 @@ def check_and_merge_guest_cart():
                 fields=["name"],
                 filters={
                     "party_name": customer.name,
-                    "contact_email": frappe.session.user,
+                    "contact_email": get_email_address(),  # //// Neoffice (16) — the e-mail, as cart.py stores it
                     "order_type": "Shopping Cart",
                     "docstatus": 0,
                 },
@@ -324,7 +324,8 @@ def check_and_merge_guest_cart():
                 else:
                     user_doc.contact_person = None
                     
-                user_doc.contact_email = frappe.session.user
+                # //// Neoffice (16) — the cart carries the user's e-mail (upstream 16, get_email_address), not the user ID
+                user_doc.contact_email = get_email_address()
                 
                 user_doc.flags.ignore_permissions = True
                 # //// Neoffice — #277: the customer who just signed in reads no Item.

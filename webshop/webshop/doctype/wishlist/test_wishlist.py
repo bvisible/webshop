@@ -3,6 +3,7 @@
 import unittest
 
 import frappe
+# //// Neoffice — upstream imports erpnext's make_item here: our fixtures come from webshop.tests.utils (0971ecdb0a).
 from frappe.core.doctype.user_permission.test_user_permission import create_user
 
 from webshop.webshop.doctype.website_item.website_item import make_website_item

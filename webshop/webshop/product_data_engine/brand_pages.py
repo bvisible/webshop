@@ -35,7 +35,7 @@ def offered_brands() -> dict:
 	filters = visible_item_filters()
 	filters["brand"] = ["is", "set"]
 	rows = frappe.get_all(
-		"Website Item", fields=["brand", "count(name) as total"], filters=filters, group_by="brand"
+		"Website Item", fields=["brand", {"COUNT": "name", "as": "total"}], filters=filters, group_by="brand"
 	)
 	return {row.brand: row.total for row in rows if row.brand and brand_slug(row.brand)}
 

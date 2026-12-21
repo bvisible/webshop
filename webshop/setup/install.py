@@ -5,6 +5,7 @@ from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
 
 from webshop.webshop.utils.setup import has_ecommerce_fields
 
+
 def after_install():
 	run_patches()
 	copy_from_ecommerce_settings()
@@ -49,6 +50,7 @@ def copy_from_ecommerce_settings():
 		)
 
 		query.run()
+
 
 def drop_ecommerce_settings():
 	frappe.delete_doc_if_exists("DocType", "E Commerce Settings", force=True)
@@ -278,7 +280,6 @@ patches = [
 	"copy_custom_field_filters_to_website_item",
 	# //// Neoffice — our patches are listed here so a fresh install marks them as already
 	# //// run rather than replaying them over an empty site.
-	"add_homepage_field",
 	"add_guest_session_to_quotation",
 ]
 

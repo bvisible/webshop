@@ -95,7 +95,7 @@ def catalogue_summary(item_groups=None, extra_filters=None):
 			return 0, []
 		filters["item_group"] = ["in", list(item_groups)]
 	rows = frappe.get_all(
-		"Website Item", fields=["brand", "count(name) as total"], filters=filters, group_by="brand"
+		"Website Item", fields=["brand", {"COUNT": "name", "as": "total"}], filters=filters, group_by="brand"
 	)
 	total = sum(row.total for row in rows)
 	brands = [row.brand for row in sorted(rows, key=lambda row: -row.total) if row.brand][:3]

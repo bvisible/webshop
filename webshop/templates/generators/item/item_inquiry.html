@@ -5,7 +5,9 @@
 		   help affordance next to the cart button; on mobile it stretches full
 		   width under it and nobody can guess what it does. The question mark
 		   stays as the icon, the wording carries the meaning. #}
+		{# //// Neoffice (16) — data-email, upstream 16: the user ID is no longer the address #}
 		<button class="btn btn-inquiry font-md" data-item-code="{{ doc.name }}"
+			data-email="{{ frappe.db.get_value('User', frappe.session.user, 'email') or '' }}"
 			style="border: 1px solid;" title="{{ _('Ask a question about this product') }}"
 			aria-label="{{ _('Ask a question about this product') }}">
 			<span aria-hidden="true">?</span>

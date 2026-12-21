@@ -41,7 +41,7 @@ def groups_carrying_items():
 		row.item_group: row.total
 		for row in frappe.get_all(
 			"Website Item",
-			fields=["item_group", "count(name) as total"],
+			fields=["item_group", {"COUNT": "name", "as": "total"}],
 			filters=visible_item_filters(),
 			group_by="item_group",
 		)
