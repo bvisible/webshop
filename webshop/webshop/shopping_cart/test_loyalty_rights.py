@@ -551,16 +551,27 @@ class TestLoyaltyAndPaymentUnderUpstreamChecks(ShopFixture):
 		self.assertEqual(self.balance(), POINTS - 30, "the first hold is dropped, not orphaned")
 
 	def standing_rule(self, settings_field, role, customer_change):
-		"""Accounts Settings names the role that may override a rule; the buyer does not hold it."""
-		before = frappe.db.get_single_value("Accounts Settings", settings_field)
-		frappe.db.set_single_value("Accounts Settings", settings_field, role)
+		"""Accounts Settings names the role that may override a rule; the buyer does not hold it.
+
+		ERPNext 16 keeps the role of the frozen accounts on the company, under another name."""
+		on_settings = frappe.get_meta("Accounts Settings").has_field(settings_field)
+		company_field = "role_allowed_for_frozen_entries"
+		if on_settings:
+			before = frappe.db.get_single_value("Accounts Settings", settings_field)
+			frappe.db.set_single_value("Accounts Settings", settings_field, role)
+		else:
+			before = frappe.db.get_value("Company", self.company, company_field)
+			frappe.db.set_value("Company", self.company, company_field, role)
 		customer_change()
 		frappe.clear_document_cache("Customer", CUSTOMER)
 		frappe.db.commit()
 
 		def restore():
 			frappe.set_user("Administrator")
-			frappe.db.set_single_value("Accounts Settings", settings_field, before)
+			if on_settings:
+				frappe.db.set_single_value("Accounts Settings", settings_field, before)
+			else:
+				frappe.db.set_value("Company", self.company, company_field, before)
 			frappe.db.set_value("Customer", CUSTOMER, "is_frozen", 0)
 			frappe.db.delete("Customer Credit Limit", {"parent": CUSTOMER, "parenttype": "Customer"})
 			frappe.clear_document_cache("Customer", CUSTOMER)

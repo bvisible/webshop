@@ -993,6 +993,27 @@ class TestAuditGuards(ShopFixture):
 		self.assertEqual({ITEM: (2, PRICE)}, self.visitor_s_lines(cookie))
 		frappe.db.rollback()
 
+	def test_a_visitor_s_cart_is_found_with_the_shop_s_guest_customer(self):
+		"""The shop's guest customer stands for every visitor: their cart is their own, by its key, in the request that
+		starts it and in the next ones. The search by customer and contact started an empty cart instead."""
+		self.guest_cart_shop()
+		cookie = frappe.generate_hash(length=12)
+		with as_visitor(cookie), upstream_checks():
+			over_http(f"{CART}.update_cart", item_code=ITEM, qty=1)
+			mine = frappe.db.get_value("Quotation", {"guest_session_id": cookie}, "name")
+			self.assertEqual(mine, cart._get_cart_quotation().name)
+		with as_visitor(frappe.generate_hash(length=12)):
+			self.assertIsNone(cart._the_visitors_open_cart(), "nobody else's")
+		# the request that starts it: the key is in its answer, not in its question
+		self.addCleanup(frappe.flags.pop, "webshop_guest_session_id", None)
+		frappe.flags.webshop_guest_session_id = cookie
+		with a_request(cookies={}):
+			frappe.set_user("Guest")
+			found = cart._the_visitors_open_cart()
+			frappe.set_user("Administrator")
+		self.assertEqual(mine, found)
+		frappe.db.rollback()
+
 	def test_a_visitor_changes_a_line_with_the_cart_s_button(self):
 		self.guest_cart_shop()
 		cookie = frappe.generate_hash(length=12)

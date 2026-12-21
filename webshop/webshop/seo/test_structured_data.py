@@ -110,6 +110,9 @@ class TestIdentifiers(FrappeTestCase):
 		# an 8-digit code that passes the check digit, as one code in ten does
 		other = "96385074"
 		self.assertEqual(choose([_barcode(other), _barcode(ean, "EAN")], "Unit"), ean)
+		# the names ERPNext 16 gives them
+		self.assertEqual(choose([_barcode(other), _barcode(ean, "EAN-13")], "Unit"), ean)
+		self.assertEqual(choose([_barcode(other), _barcode("10614141000415", "GTIN-14")], "Unit"), "10614141000415")
 		# nothing typed: the first valid row, in the table's order
 		self.assertEqual(choose([_barcode("ABC-12"), _barcode(other), _barcode(ean)], "Unit"), other)
 		# a symbology that is never a GTIN does not count, whatever its check digit

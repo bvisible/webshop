@@ -348,7 +348,15 @@ class TestTheBook(FrappeTestCase):
 		names = [product.name for section in data.sections for product in section.products]
 		for name in names:
 			# a long name wraps in the column beside the picture: read the page as one line of words
-			holders = [number for number, text in enumerate(texts, start=1) if number > 2 and name in " ".join(text.split())]
+			# (a variant's name begins with its model's: only the name itself counts)
+			longer = [other for other in names if other != name and other.startswith(name)]
+			holders = []
+			for number, text in enumerate(texts, start=1):
+				words = " ".join(text.split())
+				for other in longer:
+					words = words.replace(other, "")
+				if number > 2 and name in words:
+					holders.append(number)
 			self.assertEqual(len(holders), 1, f"{name} is on one page of its own")
 		self.assertGreaterEqual(pages, 2 + len(names))
 

@@ -15,8 +15,10 @@
 	{%- set item_route = item.route[1:] if item.route[0] == '/' else item.route -%}
 	{# //// Neoffice — the entry of a page BELOW its route is the active one too (an order, a quote, an invoice
 	     opened from its list): the customer's account keeps the entry marked on the page of one document.
-	     Same rule as the script below. (17.12.2026) #}
-	<a href="{{ item.route }}" class="{{ 'active' if pathname == item_route or (item_route and pathname.startswith(item_route ~ '/')) else '' }}"
+	     Same rule as the script below. (17.12.2026)
+	     `pathname` is None on the page of a request refused before the site has read its path (Frappe 16 draws that page with
+	     this menu, Frappe 15 without): no entry is marked then. (21.12.2026) #}
+	<a href="{{ item.route }}" class="{{ 'active' if pathname == item_route or (pathname and item_route and pathname.startswith(item_route ~ '/')) else '' }}"
 		{% if item.target %}target="{{ item.target }}" {% endif %}>
 		{{ _(item.title) or _(item.label) }}
 	</a>

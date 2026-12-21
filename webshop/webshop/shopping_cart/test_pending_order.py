@@ -611,6 +611,19 @@ class TestACardPaymentIsRaisedOnAPlaceholderOrder(ShopFixture):
 			1,
 		)
 
+	def test_a_kept_placeholder_lets_go_of_the_cart_by_every_link(self):
+		"""An app that links the order to its quotation itself (Commera) held the cart the buyer empties."""
+		quotation = self.fill_the_cart()
+		self.raise_the_request(quotation, self.token())
+		placeholder = pending_order.placeholder_name(quotation.name)
+		frappe.db.set_value("Sales Order", placeholder, "po_no", quotation.name)
+		with mock.patch.object(pending_order, "_header_links_to_a_quotation", return_value=["po_no"]):
+			pending_order.detach(placeholder)
+		self.assertFalse(frappe.db.get_value("Sales Order", placeholder, "po_no"))
+		self.assertFalse(
+			frappe.db.exists("Sales Order Item", {"parent": placeholder, "prevdoc_docname": quotation.name})
+		)
+
 	def test_a_request_marked_paid_on_the_placeholder_still_makes_its_order(self):
 		"""A gateway that marked the request Paid without the shop making the order: that is not "processed"."""
 		quotation = self.fill_the_cart()

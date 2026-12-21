@@ -72,6 +72,9 @@ class TestAProductQuestion(FrappeTestCase):
 		lead = self.ask({**LEAD, "email_id": "inquiry-test@example.com"}, message="<b>Is it in stock?</b>")
 
 		self.assertEqual("inquiry-test@example.com", lead.email_id)
+		# the field that says where a lead comes from: `source` on ERPNext 15, `utm_source` on 16
+		field = "source" if frappe.get_meta("Lead").has_field("source") else "utm_source"
+		self.assertEqual("Product Inquiry", frappe.db.get_value("Lead", lead.name, field))
 		comments = frappe.get_all(
 			"Comment", filters={"reference_doctype": "Lead", "reference_name": lead.name}, pluck="content"
 		)
