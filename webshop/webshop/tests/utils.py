@@ -19,6 +19,7 @@ Ask the site what it actually has, and create a fixture only when it has none.
 """
 
 import frappe
+from frappe.model import no_value_fields
 
 PREFIX = "_WSTEST"
 
@@ -114,6 +115,18 @@ def restore_webshop_settings(valeurs):
 	frappe.db.commit()
 	frappe.local.shopping_cart_settings = None
 	frappe.clear_cache()
+
+
+def keep_webshop_settings(cls):
+	"""Webshop Settings comes back as it was when this test class ends; called first in its setUpClass.
+
+	For the suites that sell in ERPNext's own test company. Their rollback is not enough: the shop commits (get_party, for
+	the owner of an address), and `_Test Company` with its rupee price list stayed for every suite that ran after them.
+	On Frappe 16, which runs the modules in another order, eleven tests then read prices through an exchange rate or a
+	receivable account of the wrong company.
+	"""
+	fields = [f.fieldname for f in frappe.get_meta("Webshop Settings").fields if f.fieldtype not in (*no_value_fields, "Password")]
+	cls.addClassCleanup(restore_webshop_settings, snapshot_webshop_settings(fields))
 
 
 def make_test_item(item_code, **properties):

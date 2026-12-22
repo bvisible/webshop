@@ -17,6 +17,8 @@ from webshop.webshop.doctype.webshop_settings.webshop_settings import (
 )
 from webshop.webshop.doctype.website_item.website_item import make_website_item
 from webshop.webshop.shopping_cart.product_info import get_product_info_for_website
+# //// Neoffice — for setUpClass: the shop's settings come back after this suite
+from webshop.webshop.tests.utils import keep_webshop_settings
 
 WEBITEM_DESK_TESTS = ("test_website_item_desk_item_sync", "test_publish_variant_and_template")
 WEBITEM_PRICE_TESTS = (
@@ -28,6 +30,8 @@ WEBITEM_PRICE_TESTS = (
 class TestWebsiteItem(unittest.TestCase):
 	@classmethod
 	def setUpClass(cls):
+		# //// Neoffice — this suite sells in ERPNext's test company: the shop's settings come back when it ends (keep_webshop_settings says why)
+		keep_webshop_settings(cls)
 		setup_webshop_settings(
 			{
 				"company": "_Test Company",

@@ -7,6 +7,7 @@ made by the shared Chromium where the bench has one; a bench without it skips th
 The tests that build a sheet need the fork's pricing (`needs_fork`): CI, on stock ERPNext, skips them.
 """
 
+import html
 import inspect
 import io
 import re
@@ -88,6 +89,9 @@ class TestProductSheet(FrappeTestCase):
 		site.append("website_specifications", {"label": "Material", "description": "<b>Cotton</b>"})
 		site.save(ignore_permissions=True)
 		cls.item_name = site.name
+		# Frappe 15 escapes a <script> at save and keeps its text; Frappe 16 takes it out with what it holds. A shop that
+		# climbed to 16 still has the first form in its rows, so it is written as is: the sheet must print it as text.
+		frappe.db.set_value("Website Item", site.name, "web_item_name", html.escape(NASTY_NAME, quote=False))
 
 		if not frappe.db.exists("Item Attribute", ATTRIBUTE):
 			frappe.get_doc(

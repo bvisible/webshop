@@ -11,6 +11,8 @@ from webshop.webshop.doctype.webshop_settings.test_webshop_settings import (
 from webshop.webshop.doctype.website_item.test_website_item import create_regular_web_item
 from webshop.webshop.product_data_engine.filters import ProductFiltersBuilder
 from webshop.webshop.product_data_engine.query import ProductQuery
+# //// Neoffice — for setUpClass: the shop's settings come back after this suite
+from webshop.webshop.tests.utils import keep_webshop_settings
 
 test_dependencies = ["Item", "Item Group"]
 
@@ -36,6 +38,8 @@ class TestProductDataEngine(unittest.TestCase):
 
 	@classmethod
 	def setUpClass(cls):
+		# //// Neoffice — this suite sells in ERPNext's test company: the shop's settings come back when it ends (keep_webshop_settings says why)
+		keep_webshop_settings(cls)
 		item_codes = [
 			("Test 11I Laptop", "Products"),  # rank 1
 			("Test 12I Laptop", "Products"),  # rank 2
