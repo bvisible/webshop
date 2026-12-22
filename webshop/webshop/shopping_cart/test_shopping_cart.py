@@ -17,6 +17,8 @@ from webshop.webshop.shopping_cart.cart import (
 	request_for_quotation,
 	update_cart,
 )
+# //// Neoffice — for setUpClass: the shop's settings come back after this suite
+from webshop.webshop.tests.utils import keep_webshop_settings
 
 
 class TestShoppingCart(unittest.TestCase):
@@ -24,6 +26,11 @@ class TestShoppingCart(unittest.TestCase):
 	Note:
 	Shopping Cart == Quotation
 	"""
+
+	@classmethod
+	def setUpClass(cls):
+		# //// Neoffice — this suite sells in ERPNext's test company: the shop's settings come back when it ends (keep_webshop_settings says why)
+		keep_webshop_settings(cls)
 
 	def setUp(self):
 		frappe.set_user("Administrator")
@@ -55,10 +62,12 @@ class TestShoppingCart(unittest.TestCase):
 		customer = frappe.get_doc("Customer", "_Test Customer 2")
 		quotation = _get_cart_quotation(party=customer)
 		self.assertEqual(quotation.quotation_to, "Customer")
-		self.assertEqual(
-			quotation.contact_person,
-			frappe.db.get_value("Contact", dict(email_id="test_contact_two_customer@example.com")),
-		)
+		# //// Neoffice — was: the one contact that carries this address. ERPNext 16's test records hold a second one (of _Test Customer),
+		# //// and ERPNext links every contact of a portal user's address to their customer: both are contacts of this customer, and the
+		# //// cart takes the oldest. What the cart owes is a contact of its customer, at the buyer's address.
+		contact = frappe.get_doc("Contact", quotation.contact_person)
+		self.assertTrue(contact.has_link("Customer", "_Test Customer 2"))
+		self.assertEqual(contact.email_id, "test_contact_two_customer@example.com")
 		self.assertEqual(quotation.contact_email, frappe.session.user)
 
 		return quotation
