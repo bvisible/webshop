@@ -71,3 +71,6 @@ def add_route_redirect(old_route, new_route):
 		).db_insert()
 	# Frappe remembers every redirect decision it took, per path: forget them.
 	frappe.cache.delete_key("website_redirects")
+	# //// Neoffice — Frappe 16 reads the rules from the settings it keeps in memory; a rule written beside them was not seen until
+	# //// something else emptied that memory, and the old address of a page stayed a 404.
+	frappe.clear_document_cache("Website Settings", "Website Settings")
