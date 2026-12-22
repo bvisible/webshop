@@ -88,7 +88,13 @@ def selling_price_list():
 	nom = frappe.db.get_single_value("Webshop Settings", "price_list")
 	if nom and frappe.db.exists("Price List", nom):
 		return nom
-	return frappe.db.get_value("Price List", {"selling": 1, "enabled": 1}, "name")
+	any_list = {"selling": 1, "enabled": 1}
+	# The one in the company's own currency first: ERPNext 16's test records hold lists in other currencies too, and
+	# a price read through an exchange rate says nothing about the shop.
+	currency = frappe.get_cached_value("Company", default_company(), "default_currency") if default_company() else None
+	return frappe.db.get_value("Price List", {**any_list, "currency": currency}, "name") or frappe.db.get_value(
+		"Price List", any_list, "name"
+	)
 
 
 def snapshot_webshop_settings(champs):
