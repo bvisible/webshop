@@ -564,3 +564,15 @@ class TestPartnerV1(FrappeTestCase):
 	def test_an_order_made_through_the_key_is_the_customers_in_their_portal_too(self):
 		_status, made, _response = self.order(key="portal")
 		self.assertTrue(frappe.has_website_permission(frappe.get_doc("Sales Order", made["id"]), user=shop.USER))
+
+
+class TestTheAddressCanBeCommeras(FrappeTestCase):
+	def test_the_address_is_left_to_commera_once_its_box_is_ticked(self):
+		paths = ("partner/v1", "partner/v1/products", "partner/v1/openapi.yaml")
+		for path in paths:
+			self.assertTrue(PartnerApiRenderer(path).can_render(), path)
+		with mock.patch("webshop.webshop.partner_api.renderer.commera_serves_it", return_value=True):
+			for path in paths:
+				self.assertFalse(PartnerApiRenderer(path).can_render(), path)
+		self.assertFalse(PartnerApiRenderer("partner/v2/products").can_render())
+		self.assertFalse(PartnerApiRenderer("products").can_render())

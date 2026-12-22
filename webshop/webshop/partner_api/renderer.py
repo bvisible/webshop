@@ -67,9 +67,16 @@ def _body():
 	return data
 
 
+def commera_serves_it():
+	# //// Neoffice — one address, one door: once the merchant ticks "Partner API" in Commera's settings, Commera answers it.
+	return "commera" in frappe.get_installed_apps() and bool(
+		frappe.db.get_single_value("Commera Settings", "partner_api_enabled")
+	)
+
+
 class PartnerApiRenderer(BaseRenderer):
 	def can_render(self):
-		return self.path == ROOT or self.path.startswith(ROOT + "/")
+		return (self.path == ROOT or self.path.startswith(ROOT + "/")) and not commera_serves_it()
 
 	def render(self):
 		previous = frappe.local.lang
