@@ -3852,9 +3852,9 @@ def apply_coupon_code(applied_code: str, applied_referral_sales_partner: str | N
             frappe.throw(_("This gift card has already been used and cannot be applied again"))
     
     # Check date validity
-    from datetime import datetime
+    # //// Neoffice — the day of the site: the server's clock is UTC, a coupon of the day was refused until one in the morning
     from frappe.utils import getdate
-    today = datetime.now().date()
+    today = getdate()
     
     if coupon_doc.valid_from and getdate(coupon_doc.valid_from) > today:
         frappe.throw(_("This coupon code is not yet valid"))

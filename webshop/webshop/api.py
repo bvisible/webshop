@@ -16,6 +16,7 @@ from webshop.webshop.product_data_engine.query import ProductQuery
 # //// upstream does not have (8ba1a7ab46, 2025-06-08).
 from webshop.webshop.utils.discount_query import get_discounted_items_query, get_items_with_pricing_rule_discount
 from webshop.webshop.utils.import_gift_cards import import_gift_cards_from_excel, get_gift_card_import_template
+from webshop.webshop.utils.site_day import site_day  # //// Neoffice — added file, see its docstring
 
 # //// Neoffice — the cards of a listing's first row: four wide on a large screen (#691 lot 5)
 FIRST_ROW = 4
@@ -793,8 +794,9 @@ def get_discount_items_preview(limit: int | str = 20, price_list: str | None = N
 						 AND pr.discount_percentage > 0
 						 -- //// Neoffice — a rule reserved for a customer or a group is nobody else's to read (#2296)
 						 AND IFNULL(pr.applicable_for, '') = ''
-						 AND (pr.valid_from IS NULL OR pr.valid_from <= CURDATE())
-						 AND (pr.valid_upto IS NULL OR pr.valid_upto >= CURDATE())
+						 -- //// Neoffice — the day of the site, not the server's (utils/site_day.py)
+						 AND (pr.valid_from IS NULL OR pr.valid_from <= {site_day()})
+						 AND (pr.valid_upto IS NULL OR pr.valid_upto >= {site_day()})
 						), 0
 					),
 					CASE 
@@ -810,13 +812,15 @@ def get_discount_items_preview(limit: int | str = 20, price_list: str | None = N
 			LEFT JOIN `tabItem Price` ip ON ip.item_code = wi.item_code 
 				AND ip.price_list = %(price_list)s
 				AND ip.selling = 1
-				AND (ip.valid_from IS NULL OR ip.valid_from <= CURDATE())
-				AND (ip.valid_upto IS NULL OR ip.valid_upto >= CURDATE())
+				-- //// Neoffice — the day of the site, not the server's (utils/site_day.py)
+				AND (ip.valid_from IS NULL OR ip.valid_from <= {site_day()})
+				AND (ip.valid_upto IS NULL OR ip.valid_upto >= {site_day()})
 			LEFT JOIN `tabItem Price` ip_mrp ON ip_mrp.item_code = wi.item_code
 				AND ip_mrp.price_list = %(mrp_price_list)s
 				AND ip_mrp.selling = 1
-				AND (ip_mrp.valid_from IS NULL OR ip_mrp.valid_from <= CURDATE())
-				AND (ip_mrp.valid_upto IS NULL OR ip_mrp.valid_upto >= CURDATE())
+				-- //// Neoffice — the day of the site, not the server's (utils/site_day.py)
+				AND (ip_mrp.valid_from IS NULL OR ip_mrp.valid_from <= {site_day()})
+				AND (ip_mrp.valid_upto IS NULL OR ip_mrp.valid_upto >= {site_day()})
 			-- //// Neoffice — a sold used unit is out of the catalogue: every surface shows what the listing shows (2026-09-14)
 			WHERE wi.published = 1 AND wi.sold = 0{_site_cond}
 		)

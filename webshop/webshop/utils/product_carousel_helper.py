@@ -95,7 +95,8 @@ def _get_new_arrivals_optimized(limit, item_group=None, exclude_items=None, bran
         conditions.append("IFNULL(wi.is_gift_card, 0) = 0")
     params = {
         "price_list": price_list,
-        "limit": limit + 10  # Get a few extra in case of filtering
+        "limit": limit + 10,  # Get a few extra in case of filtering
+        "site_day": frappe.utils.nowdate(),  # //// Neoffice — see the query below
     }
 
     if item_group:
@@ -139,8 +140,9 @@ def _get_new_arrivals_optimized(limit, item_group=None, exclude_items=None, bran
         LEFT JOIN `tabItem Price` ip ON ip.item_code = wi.item_code 
             AND ip.price_list = %(price_list)s
             AND ip.selling = 1
-            AND IFNULL(ip.valid_from, '2000-01-01') <= CURDATE()
-            AND IFNULL(ip.valid_upto, '2100-01-01') >= CURDATE()
+            -- //// Neoffice — the day of the site, not the server's (utils/site_day.py)
+            AND IFNULL(ip.valid_from, '2000-01-01') <= %(site_day)s
+            AND IFNULL(ip.valid_upto, '2100-01-01') >= %(site_day)s
         WHERE {where_clause}
         ORDER BY wi.creation DESC
         LIMIT %(limit)s

@@ -8,6 +8,8 @@ whole catalogue (306), and a two-word search too; ticked "discounted", a categor
 discounted product of the shop; a brand's page offered the catalogue's 23 categories, each
 counted over the whole shop; the brand facet counted the variants the grid hides."""
 
+import re
+from pathlib import Path
 from unittest.mock import patch
 
 import frappe
@@ -406,3 +408,45 @@ class TestOneScope(FrappeTestCase):
 		self.assertEqual(count_discounted(item_group=PARENT), 1)
 		self.assertEqual(count_discounted(item_group=ELSEWHERE), 0)
 		self.assertEqual(count_discounted(locked_field_filters={"brand": [ONE]}), 1)
+
+	def test_a_promotion_of_the_day_is_listed_on_the_day_of_the_site(self):
+		"""The database lives on the server's clock, UTC: from midnight to one in the morning in Switzerland, it is still the day
+		before, and a promotion of the day was priced in the cart and missing from the listing. Seen on 23.12.2026: these
+		tests, green at 18:20 UTC, were red at 18:40 on a site of India, where it had just become the 24th."""
+		database = str(frappe.db.sql("SELECT CURDATE()")[0][0])
+		zone = "frappe.utils.data.get_system_timezone"
+		for name in ("Etc/GMT-14", "Etc/GMT+12"):  # one of the two is on another day than the database, at any hour
+			with patch(zone, return_value=name):
+				if nowdate() != database:
+					break
+		rule = frappe.db.get_value(
+			"Pricing Rule", {"title": f"{PREFIX} Lantern discount"}, ["name", "valid_from", "valid_upto"], as_dict=True
+		)
+		self.addCleanup(
+			frappe.db.set_value,
+			"Pricing Rule",
+			rule.name,
+			{"valid_from": rule.valid_from, "valid_upto": rule.valid_upto},
+		)
+		with patch(zone, return_value=name):
+			self.assertNotEqual(nowdate(), database)
+			frappe.db.set_value("Pricing Rule", rule.name, {"valid_from": nowdate(), "valid_upto": nowdate()})
+			for sort_order in SORTS:
+				listed = self.listing({"discount": ["100"]}, sort_order=sort_order)
+				self.assertEqual(self.ours(listed), {LANTERN}, sort_order)
+			self.assertEqual(count_discounted_items(item_group=PARENT), 1)
+			self.assertEqual(
+				ProductFiltersBuilder().get_price_filters({"discount": ["100"], "brand": [ONE]})[0],
+				{"min_value": 10, "max_value": 10},
+			)
+
+	def test_no_query_of_the_shop_reads_the_day_of_the_server(self):
+		root = Path(frappe.get_app_path("webshop"))
+		found = [
+			str(path.relative_to(root))
+			for path in sorted(root.rglob("*.py"))
+			if not path.name.startswith("test_")
+			and path.name != "site_day.py"  # names it to say what it replaces
+			and re.search(r"CURDATE\(|CURRENT_DATE|datetime\.now\(\)\.date\(\)", path.read_text(encoding="utf-8"))
+		]
+		self.assertEqual(found, [], "utils/site_day.py gives the day of the site")
