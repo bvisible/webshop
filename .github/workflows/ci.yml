@@ -461,7 +461,8 @@ jobs:
             webshop.webshop.shopping_cart.test_unpriceable_shipping_rule \
             webshop.webshop.shopping_cart.test_item_inquiry \
             webshop.webshop.tests.test_goods_reserved_for_another_warehouse \
-            webshop.webshop.crud_events.item.test_validate_duplicate_website_item
+            webshop.webshop.crud_events.item.test_validate_duplicate_website_item \
+            webshop.webshop.crud_events.item.test_update_website_item
           do
             echo "::group::$m"
             bench --site test_site run-tests --module $m || failed="$failed $m"
