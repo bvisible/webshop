@@ -69,9 +69,13 @@ def _body():
 
 def commera_serves_it():
 	# //// Neoffice — one address, one door: once the merchant ticks "Partner API" in Commera's settings, Commera answers it.
-	return "commera" in frappe.get_installed_apps() and bool(
-		frappe.db.get_single_value("Commera Settings", "partner_api_enabled")
-	)
+	# //// Not on a site where Commera sleeps (commera/dormant.py): it answers no page there, and its settings do not even have
+	# //// that box, so that reading it as a field broke every call of a partner. Read as Commera reads it, on a site awake.
+	if "commera" not in frappe.get_installed_apps():
+		return False
+	from commera.dormant import is_active
+
+	return is_active() and bool(frappe.get_cached_doc("Commera Settings").get("partner_api_enabled"))
 
 
 class PartnerApiRenderer(BaseRenderer):

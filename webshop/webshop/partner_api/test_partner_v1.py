@@ -19,7 +19,7 @@ from werkzeug.wrappers import Request
 
 from webshop.webshop.catalogue import access as catalogue_access
 from webshop.webshop.catalogue import fixtures as shop
-from webshop.webshop.partner_api import access, quantity, v1
+from webshop.webshop.partner_api import access, quantity, renderer, v1
 from webshop.webshop.partner_api.renderer import PartnerApiRenderer
 from webshop.webshop.seo import availability as stock
 from webshop.webshop.tests.utils import default_company, restore_webshop_settings, snapshot_webshop_settings
@@ -567,6 +567,29 @@ class TestPartnerV1(FrappeTestCase):
 
 
 class TestTheAddressCanBeCommeras(FrappeTestCase):
+	def test_only_an_awake_commera_whose_box_is_ticked_takes_the_address(self):
+		# Where Commera is installed and sleeps, as at a client's, its settings have no such box: the shop asked for the field, and
+		# every call of a partner ended in an error (seen on 23.12.2026, the first CI run beside Commera).
+		both = ["erpnext", "webshop", "commera"]
+		for installed, awake, box, taken in (
+			(["erpnext", "webshop"], True, 1, False),
+			(both, False, 1, False),
+			(both, False, None, False),
+			(both, True, None, False),
+			(both, True, 0, False),
+			(both, True, 1, True),
+		):
+			settings = frappe._dict({} if box is None else {"partner_api_enabled": box})
+			with (
+				self.subTest(installed=installed, awake=awake, box=box),
+				mock.patch.object(frappe, "get_installed_apps", return_value=installed),
+				mock.patch("commera.dormant.is_active", return_value=awake),
+				mock.patch.object(frappe, "get_cached_doc", return_value=settings),
+				# what Frappe answers for a field the doctype does not have, which is the case where Commera sleeps
+				mock.patch.object(frappe.db, "get_single_value", side_effect=frappe.ValidationError),
+			):
+				self.assertIs(renderer.commera_serves_it(), taken)
+
 	def test_the_address_is_left_to_commera_once_its_box_is_ticked(self):
 		paths = ("partner/v1", "partner/v1/products", "partner/v1/openapi.yaml")
 		for path in paths:
