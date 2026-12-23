@@ -56,4 +56,8 @@ def execute(doc, method=None):
 	# //// Neoffice — see above.
 	web_item_doc = frappe.get_doc("Website Item", web_item)
 	web_item_doc.update(changed)
+	# //// Neoffice — the page follows its item with the authority the item was saved with.
+	# //// Upstream asks the person for a right on the page: whoever may change a service of
+	# //// the price list and holds no right on the shop was refused after the item was saved.
+	web_item_doc.flags.ignore_permissions = doc.flags.ignore_permissions
 	web_item_doc.save()
