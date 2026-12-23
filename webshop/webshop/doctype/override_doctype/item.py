@@ -3,6 +3,8 @@ from erpnext.stock.doctype.item.item import Item
 from frappe import _
 from frappe.utils import get_link_to_form
 
+# //// Neoffice — an app that keeps the shop merges the two Website Items
+from webshop.webshop.crud_events.item.validate_duplicate_website_item import merge_website_items
 from webshop.webshop.doctype.override_doctype.item_group import invalidate_cache_for
 
 
@@ -31,6 +33,10 @@ class WebshopItem(Item):
 		)
 
 		if len(web_items) <= 1:
+			return
+
+		# //// Neoffice — see merge_website_items
+		if merge_website_items(web_items, old_name, new_name):
 			return
 
 		old_web_item = [d.get("name") for d in web_items if d.get("item_code") == old_name][0]
