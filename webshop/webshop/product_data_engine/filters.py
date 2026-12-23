@@ -5,7 +5,7 @@ from frappe import _
 # //// Neoffice — cint import: needed by gift_cards_hidden() below, the switch that
 # //// keeps gift cards out of the catalogue and its facets
 # //// (5100ecbe6d "fix(boutique): la case « cartes cadeaux » retire enfin la carte de la vitrine").
-from frappe.utils import cint, floor
+from frappe.utils import cint, floor, nowdate  # //// Neoffice — nowdate: the day of the site (utils/site_day.py)
 # //// Neoffice — the currency formatter honours the shop's "hide currency symbol"
 # //// setting (0134ef756e, 2025-07-03).
 from webshop.webshop.utils.utils import format_currency_value
@@ -610,8 +610,9 @@ class ProductFiltersBuilder:
 					LEFT JOIN `tabPricing Rule Brand` prb ON pr.name = prb.parent
 					WHERE pr.disable = 0
 					AND pr.selling = 1
-					AND (pr.valid_from IS NULL OR pr.valid_from <= CURDATE())
-					AND (pr.valid_upto IS NULL OR pr.valid_upto >= CURDATE())
+					-- //// Neoffice — the day of the site, not the server's (utils/site_day.py)
+					AND (pr.valid_from IS NULL OR pr.valid_from <= %(site_day)s)
+					AND (pr.valid_upto IS NULL OR pr.valid_upto >= %(site_day)s)
 					AND (
 						(pr.apply_on = 'Item Code' AND pric.item_code = wi.item_code)
 						OR (pr.apply_on = 'Item Group' AND prig.item_group = wi.item_group)
@@ -619,6 +620,7 @@ class ProductFiltersBuilder:
 					)
 					AND (pr.discount_percentage > 0 OR pr.discount_amount > 0)
 				)""")
+				item_sql_params["site_day"] = nowdate()  # //// Neoffice — see the condition above
 			
 			# Add attribute filter
 			if item_codes_with_attributes is not None:
@@ -719,8 +721,9 @@ class ProductFiltersBuilder:
 					LEFT JOIN `tabPricing Rule Brand` prb ON pr.name = prb.parent
 					WHERE pr.disable = 0
 					AND pr.selling = 1
-					AND (pr.valid_from IS NULL OR pr.valid_from <= CURDATE())
-					AND (pr.valid_upto IS NULL OR pr.valid_upto >= CURDATE())
+					-- //// Neoffice — the day of the site, not the server's (utils/site_day.py)
+					AND (pr.valid_from IS NULL OR pr.valid_from <= %(site_day)s)
+					AND (pr.valid_upto IS NULL OR pr.valid_upto >= %(site_day)s)
 					AND (
 						(pr.apply_on = 'Item Code' AND pric.item_code = wi.item_code)
 						OR (pr.apply_on = 'Item Group' AND prig.item_group = wi.item_group)
@@ -728,6 +731,7 @@ class ProductFiltersBuilder:
 					)
 					AND (pr.discount_percentage > 0 OR pr.discount_amount > 0)
 				)""")
+				item_sql_params["site_day"] = nowdate()  # //// Neoffice — see the condition above
 			
 			# Add attribute filter
 			if item_codes_with_attributes is not None:

@@ -14,6 +14,7 @@ from webshop.webshop.utils.product import get_non_stock_item_status
 # //// currency formatter that honours the shop's "hide currency symbol" setting
 # //// (6fea19b1fe, 2025-06-17; 0134ef756e, 2025-07-03).
 from webshop.webshop.utils.loyalty_points import format_loyalty_points_message
+from webshop.webshop.utils.site_day import site_day  # //// Neoffice — added file, see its docstring
 from webshop.webshop.shopping_cart.cart import get_party
 # //// Neoffice — the guest gate at the end of query() (neoffice-maintenance#273).
 from webshop.webshop.doctype.webshop_settings.webshop_settings import get_shopping_cart_settings
@@ -388,8 +389,9 @@ class ProductQuery:
 				WHERE pr.disable = 0
 				AND pr.selling = 1
 				AND pr.discount_percentage > 0
-				AND (pr.valid_from IS NULL OR pr.valid_from <= CURDATE())
-				AND (pr.valid_upto IS NULL OR pr.valid_upto >= CURDATE())
+				-- //// Neoffice — the day of the site, not the server's (utils/site_day.py)
+				AND (pr.valid_from IS NULL OR pr.valid_from <= {site_day()})
+				AND (pr.valid_upto IS NULL OR pr.valid_upto >= {site_day()})
 				GROUP BY pri.item_code
 			) pr ON wi.item_code = pr.item_code
 			{where_clause}
@@ -568,8 +570,9 @@ class ProductQuery:
 				WHERE pr.disable = 0
 				AND pr.selling = 1
 				AND pr.discount_percentage > 0
-				AND (pr.valid_from IS NULL OR pr.valid_from <= CURDATE())
-				AND (pr.valid_upto IS NULL OR pr.valid_upto >= CURDATE())
+				-- //// Neoffice — the day of the site, not the server's (utils/site_day.py)
+				AND (pr.valid_from IS NULL OR pr.valid_from <= {site_day()})
+				AND (pr.valid_upto IS NULL OR pr.valid_upto >= {site_day()})
 				GROUP BY pri.item_code
 			) pr ON wi.item_code = pr.item_code
 			{where_clause}
@@ -1400,8 +1403,9 @@ class ProductQuery:
 						 AND pr.disable = 0
 						 AND pr.selling = 1
 						 AND pr.discount_percentage > 0
-						 AND (pr.valid_from IS NULL OR pr.valid_from <= CURDATE())
-						 AND (pr.valid_upto IS NULL OR pr.valid_upto >= CURDATE())
+						 -- //// Neoffice — the day of the site, not the server's (utils/site_day.py)
+						 AND (pr.valid_from IS NULL OR pr.valid_from <= {site_day()})
+						 AND (pr.valid_upto IS NULL OR pr.valid_upto >= {site_day()})
 						), 0
 					),
 					CASE 
@@ -1418,15 +1422,17 @@ class ProductQuery:
 				-- //// Neoffice — positional placeholders, in the order the values list them
 				AND ip.price_list = %s
 				AND ip.selling = 1
-				AND (ip.valid_from IS NULL OR ip.valid_from <= CURDATE())
-				AND (ip.valid_upto IS NULL OR ip.valid_upto >= CURDATE())
+				-- //// Neoffice — the day of the site, not the server's (utils/site_day.py)
+				AND (ip.valid_from IS NULL OR ip.valid_from <= {site_day()})
+				AND (ip.valid_upto IS NULL OR ip.valid_upto >= {site_day()})
 			LEFT JOIN `tabItem Price` ip_mrp ON ip_mrp.item_code = wi.item_code
 				-- //// Neoffice — positional, see above
 				AND ip_mrp.price_list != %s
 				AND ip_mrp.selling = 1
 				AND ip_mrp.price_list_rate > COALESCE(ip.price_list_rate, 0)
-				AND (ip_mrp.valid_from IS NULL OR ip_mrp.valid_from <= CURDATE())
-				AND (ip_mrp.valid_upto IS NULL OR ip_mrp.valid_upto >= CURDATE())
+				-- //// Neoffice — the day of the site, not the server's (utils/site_day.py)
+				AND (ip_mrp.valid_from IS NULL OR ip_mrp.valid_from <= {site_day()})
+				AND (ip_mrp.valid_upto IS NULL OR ip_mrp.valid_upto >= {site_day()})
 			WHERE {where_clause}
 			-- //// Neoffice — discount threshold applied in SQL (c3ba31203f): the filter label promised N percent and less, the query returned every discount
 			HAVING discount_percent > 0{self._discount_threshold_sql()}
@@ -1467,8 +1473,9 @@ class ProductQuery:
 						 AND pr.disable = 0
 						 AND pr.selling = 1
 						 AND pr.discount_percentage > 0
-						 AND (pr.valid_from IS NULL OR pr.valid_from <= CURDATE())
-						 AND (pr.valid_upto IS NULL OR pr.valid_upto >= CURDATE())
+						 -- //// Neoffice — the day of the site, not the server's (utils/site_day.py)
+						 AND (pr.valid_from IS NULL OR pr.valid_from <= {site_day()})
+						 AND (pr.valid_upto IS NULL OR pr.valid_upto >= {site_day()})
 						), 0
 					),
 					CASE 
@@ -1483,15 +1490,17 @@ class ProductQuery:
 				-- //// Neoffice — positional placeholders, in the order the values list them
 				AND ip.price_list = %s
 				AND ip.selling = 1
-				AND (ip.valid_from IS NULL OR ip.valid_from <= CURDATE())
-				AND (ip.valid_upto IS NULL OR ip.valid_upto >= CURDATE())
+				-- //// Neoffice — the day of the site, not the server's (utils/site_day.py)
+				AND (ip.valid_from IS NULL OR ip.valid_from <= {site_day()})
+				AND (ip.valid_upto IS NULL OR ip.valid_upto >= {site_day()})
 			LEFT JOIN `tabItem Price` ip_mrp ON ip_mrp.item_code = wi.item_code
 				-- //// Neoffice — positional, see above
 				AND ip_mrp.price_list != %s
 				AND ip_mrp.selling = 1
 				AND ip_mrp.price_list_rate > COALESCE(ip.price_list_rate, 0)
-				AND (ip_mrp.valid_from IS NULL OR ip_mrp.valid_from <= CURDATE())
-				AND (ip_mrp.valid_upto IS NULL OR ip_mrp.valid_upto >= CURDATE())
+				-- //// Neoffice — the day of the site, not the server's (utils/site_day.py)
+				AND (ip_mrp.valid_from IS NULL OR ip_mrp.valid_from <= {site_day()})
+				AND (ip_mrp.valid_upto IS NULL OR ip_mrp.valid_upto >= {site_day()})
 			WHERE {where_clause}
 			-- //// Neoffice — discount threshold applied in SQL (c3ba31203f): the filter label promised N percent and less, the query returned every discount
 			HAVING discount_percent > 0{self._discount_threshold_sql()}
