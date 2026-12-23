@@ -159,6 +159,13 @@ jobs:
           # //// silence, and a green run proved nothing about the conclusion. The app is fetched, not installed
           # //// on the site: it only has to import.
           bench get-app https://github.com/bvisible/payments --branch $WEBSHOP_BRANCH
+          # //// Neoffice — Commera carries the engine of the several stocks: webshop.webshop.multi_warehouse.delays,
+          # //// sources and procurement are names of commera.multi_warehouse since 23.12.2026, and without it nothing
+          # //// that reads a stock imports (217 times "No module named 'commera'"). Fetched and not installed on the
+          # //// site, as payments is. Not by `bench get-app`: it would install the packages of Commera's front end,
+          # //// which ask for a newer Node than this job's. To be dropped with those three names.
+          git clone -q --depth 1 --branch $WEBSHOP_BRANCH https://github.com/bvisible/commera apps/commera
+          ./env/bin/pip install --no-deps -e apps/commera
           # //// Neoffice — the people a test acts as (frappe.tests.roles, maintenance#2125) live in OUR frappe only,
           # //// and this CI runs upstream's on purpose. Only that file is fetched: a test module that imports it
           # //// would otherwise die on import here, and the run goes red without having played a single test.

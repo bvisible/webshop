@@ -21,7 +21,9 @@ jobs:
     uses: bvisible/neoffice-ci/.github/workflows/frappe-app-ci.yml@main
     with:
       app: webshop
-      install_apps: "erpnext,payments"
+      # //// Neoffice — commera, and the builder it asks for: the three modules of webshop.webshop.multi_warehouse are names
+      # //// of commera.multi_warehouse since 23.12.2026. It sleeps on this site (no `commera_active`), as on a client's.
+      install_apps: "erpnext,payments,builder,commera"
       tests_timeout_minutes: 60
       app_ref: version-16
       frappe_major: "fleet-16"
