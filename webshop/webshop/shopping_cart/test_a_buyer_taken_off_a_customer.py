@@ -25,6 +25,7 @@ class TestABuyerTakenOffACustomer(FrappeTestCase):
 
 	def setUp(self):
 		self.forget()
+		self.open_the_shop()
 		frappe.get_doc(
 			{
 				"doctype": "Customer",
@@ -36,6 +37,19 @@ class TestABuyerTakenOffACustomer(FrappeTestCase):
 
 	def tearDown(self):
 		self.forget()
+
+	def open_the_shop(self):
+		"""A closed one sends the buyer to /contact and makes no customer."""
+		group = frappe.db.get_value("Customer Group", {"is_group": 0}, "name")
+		opened = {"enabled": 1, "enable_checkout": 0, "guest_customer": None, "default_customer_group": group}
+		as_it_was = {field: frappe.db.get_single_value("Webshop Settings", field) for field in opened}
+		self.keep_in_the_settings(opened)
+		self.addCleanup(self.keep_in_the_settings, as_it_was)
+
+	def keep_in_the_settings(self, values: dict):
+		for field, value in values.items():
+			frappe.db.set_single_value("Webshop Settings", field, value)
+		frappe.clear_document_cache("Webshop Settings", "Webshop Settings")
 
 	def forget(self):
 		frappe.set_user("Administrator")
