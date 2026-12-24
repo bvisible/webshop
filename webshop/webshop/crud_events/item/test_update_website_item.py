@@ -3,6 +3,7 @@ import unittest
 from unittest.mock import MagicMock, patch
 
 import frappe
+from commera.webshop_catalog import item_sync
 
 from webshop.webshop.crud_events.item import update_website_item
 
@@ -21,9 +22,9 @@ class TestThePageFollowsItsItem(unittest.TestCase):
 		item.flags = frappe._dict(ignore_permissions=ignore_permissions)
 		item.get_doc_before_save = lambda: frappe._dict(item_code="ZZ-CUT", item_name="Cut")
 		with (
-			patch.object(update_website_item.frappe, "db", MagicMock(**{"exists.return_value": "WEB-1"})),
-			patch.object(update_website_item.frappe, "get_meta"),
-			patch.object(update_website_item.frappe, "get_doc", return_value=page),
+			patch.object(item_sync.frappe, "db", MagicMock(**{"exists.return_value": "WEB-1"})),
+			patch.object(item_sync.frappe, "get_meta"),
+			patch.object(item_sync.frappe, "get_doc", return_value=page),
 		):
 			update_website_item.execute(item)
 		return saved
