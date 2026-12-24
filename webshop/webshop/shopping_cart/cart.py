@@ -2888,13 +2888,32 @@ def is_desk_account(user):
 
 
 # //// Neoffice — added function (neoffice-maintenance#2562), see the contact lookup of get_party().
-def _party_link_of(contact):
+def _party_link_of(contact, user):
 	"""The contact's link to a Customer, else to a Supplier; None when it names neither."""
-	for doctype in ("Customer", "Supplier"):
-		for link in contact.get("links") or []:
-			if link.link_doctype == doctype and link.link_name:
-				return link
-	return None
+	links = [link for link in contact.get("links") or [] if link.link_name]
+	customers = [link for link in links if link.link_doctype == "Customer"]
+	# //// Neoffice — see is_taken_off(). Taken off a company that also sells to us, they are not given its purchases: the
+	# //// contact is a buyer's as soon as it names a customer.
+	if customers:
+		return next((link for link in customers if not is_taken_off(link.link_name, user)), None)
+	return next((link for link in links if link.link_doctype == "Supplier"), None)
+
+
+# //// Neoffice — neoffice_theme/users.py writes on the Customer who was taken off its portal users, one address per line.
+# //// Their contact still names that customer, and the shop finds a customer by the contact in several places.
+def is_taken_off(customer, user):
+	field = "neo_portal_taken_back"
+	if not frappe.get_meta("Customer").has_field(field):
+		return False
+	taken_off = frappe.db.get_value("Customer", customer, field) or ""
+	return user.strip().lower() in taken_off.splitlines()
+
+
+def get_own_customer(customer, user):
+	"""The customer a contact or an e-mail names, or the one they are a portal user of when they were taken off it."""
+	if customer and is_taken_off(customer, user):
+		return frappe.db.get_value("Portal User", {"user": user, "parenttype": "Customer"}, "parent")
+	return customer
 
 
 def get_party(user=None, ignore_permissions=False):
@@ -2979,7 +2998,7 @@ def get_party(user=None, ignore_permissions=False):
 		# //// accepted update_cart, which the desk-account rule (then further down) never reached (neoffice-maintenance#2562).
 		# //// Only a Customer link is a buyer, else a Supplier (the portal party upstream also serves); a contact
 		# //// linked to nothing else leaves the party to the lookups below.
-		link = _party_link_of(contact)
+		link = _party_link_of(contact, user)
 		if link:
 			party_doctype = link.link_doctype
 			party = link.link_name
@@ -3006,6 +3025,11 @@ def get_party(user=None, ignore_permissions=False):
 		if customer_via_email:
 			party_doctype = "Customer"
 			party = customer_via_email[0].link_name
+
+	# //// Neoffice — a buyer the merchant took off the customer's portal users is no buyer of it any more, though its contact
+	# //// still names them: they kept its prices and its addresses here. They get a customer of their own below.
+	if party and party_doctype == "Customer" and is_taken_off(party, user):
+		party = None
 
 	cart_settings = frappe.get_cached_doc("Webshop Settings")
 

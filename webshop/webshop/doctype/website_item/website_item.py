@@ -731,7 +731,10 @@ class WebsiteItem(WebsiteGenerator):
 						["customer_group", "name"], 
 						as_dict=True
 					)
-					if customer:
+					# //// Neoffice — not the group of a customer whose portal users they were taken off
+					from webshop.webshop.shopping_cart.cart import is_taken_off
+
+					if customer and not is_taken_off(customer.name, frappe.session.user):
 						customer_group = customer.customer_group
 				
 				# Fallback to Guest customer group

@@ -6,6 +6,7 @@ from frappe import _
 from frappe.utils import flt
 
 from webshop.webshop.doctype.webshop_settings.webshop_settings import get_shopping_cart_settings
+from webshop.webshop.shopping_cart.cart import get_own_customer  # //// Neoffice — see get_customer_for_user
 from webshop.webshop.utils.utils import format_currency_value
 
 no_cache = 1
@@ -119,12 +120,12 @@ def get_customer_for_user():
             "link_name"
         )
         if customer:
-            return customer
+            return get_own_customer(customer, user)  # //// Neoffice — not one they were taken off
 
     # Fallback: check if user email matches a customer
     customer = frappe.db.get_value("Customer", {"email_id": user}, "name")
 
-    return customer
+    return get_own_customer(customer, user)  # //// Neoffice — not one they were taken off
 
 
 def get_loyalty_points_history_for_customer(customer, limit=10, offset=0):
