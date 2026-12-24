@@ -1,6 +1,9 @@
 # Copyright (c) 2015, Frappe Technologies Pvt. Ltd. and Contributors
 # License: GNU General Public License v3. See license.txt
 
+# //// Neoffice — 24.12.2026: an instance draws the theme's copy (neoffice_theme/templates/pages/order.py), which comes after this app; this one
+# //// is left for a bench without the theme, such as this app's CI. A change goes there.
+
 import frappe
 from frappe import _
 
