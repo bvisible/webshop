@@ -1,8 +1,7 @@
 # Copyright (c) 2022, Frappe Technologies Pvt. Ltd. and contributors
 # For license information, please see license.txt
 
-import json
-
+# //// Neoffice — `import json` left with the body of make_website_item, now in Commera.
 import frappe
 from erpnext.utilities.product import get_price
 from frappe import _
@@ -1054,163 +1053,52 @@ def get_item_warehouses(item_code: str):
 	return stock_by_warehouse(item_code)
 
 
+# //// Neoffice — the gesture « put an item online » lives in Commera since 2026-12-24 (commera/webshop_catalog/put_online.py):
+# //// one copy, there, with stock_by_warehouse. What stays here is the web method: on a site where Commera sleeps, a
+# //// method defined in Commera answers no web call (commera/dormant.py), and the Item form calls this path. The two
+# //// actions of the product list on the stock sources are here for the same reason: their module is Commera's own.
+# //// Commera is imported inside each function, NEVER at the top of this file: an update migrates before it installs the
+# //// apps a bench lacks, and Frappe deletes a DocType whose controller does not import (remove_orphan_doctypes).
 def stock_by_warehouse(item_code):
 	"""The warehouses holding the item, the fullest first."""
-	bin_data = frappe.get_all("Bin", 
-		filters={"item_code": item_code, "actual_qty": [">", 0]}, 
-		fields=["warehouse", "actual_qty"],
-		order_by="actual_qty desc"
-	)
-	return bin_data
+	from commera.webshop_catalog import put_online
+
+	return put_online.stock_by_warehouse(item_code)
+
 
 @frappe.whitelist()
-# //// Neoffice — `doc` annotated (the web-method gate of neoffice-ci), and its item code read as text before it reaches
-# //// the filters of frappe.db.exists and of the stock reader: a JSON body could otherwise make it a filter operator.
-# //// Document too: the patch and the reviews' tests pass the Item itself, which Frappe's type check let through only
-# //// once named (arbitrary types allowed); a web request can still only send text or a dict.
-def make_website_item(doc: str | dict | Document, save=True):
+# //// Neoffice — the web method alone: upstream's body, and our changes to it, are Commera's (see above).
+def make_website_item(doc: str | dict | Document, save: bool | int = True):
 	"""
 	Make Website Item from Item. Used via Form UI or patch.
 	"""
-	if not doc:
-		return
+	# //// Neoffice — imported here, never at the top of the file (see above).
+	from commera.webshop_catalog import put_online
 
-	if isinstance(doc, str):
-		doc = json.loads(doc)
-	# //// Neoffice — the item code as text, for the two filters below (see the marker above the def).
-	item_code = cstr(doc.get("item_code"))
+	# //// Neoffice — `save` comes as text from a web request. Without it nothing is inserted, so nothing asked for a right:
+	# //// any signed-in account read the draft, with the warehouse that holds the item.
+	if not cint(save):
+		frappe.has_permission("Website Item", "create", throw=True)
+	return put_online.make_website_item(doc, save=cint(save))
 
-	if frappe.db.exists("Website Item", {"item_code": item_code}):
-		message = _("Website Item already exists against {0}").format(
-			frappe.bold(doc.get("item_code"))
-		)
-		frappe.throw(message, title=_("Already Published"))
 
-	website_item = frappe.new_doc("Website Item")
-	website_item.web_item_name = doc.get("item_name")
+# //// Neoffice — added: the product list's « stock source » action, answered here where Commera sleeps (see above).
+@frappe.whitelist()
+def get_configured_sources():
+	"""The stock sources of the settings, for the product list's bulk action."""
+	from commera.multi_warehouse import sources
 
-	# //// Neoffice — see the block above (default warehouse = the one with the most stock).
-	# Define default warehouse (one with the most stock)
-	# //// Neoffice — the stock is read here by the Python reader, not the whitelisted get_item_warehouses: its gate (Bin
-	# //// read or Website Item create) refused whoever publishes from a server path without a stock right (a bookable
-	# //// article saved by a manager of the work), and the caught refusal still showed « Not permitted ». Nothing of the
-	# //// stock goes back to the caller: the warehouse only fills the record.
-	warehouses_with_stock = stock_by_warehouse(item_code)
-	if warehouses_with_stock:
-		website_item.website_warehouse = warehouses_with_stock[0].warehouse
+	return sources.get_configured_sources()
 
-	fields_to_map = [
-		"item_code",
-		"item_name",
-		"item_group",
-		"stock_uom",
-		"brand",
-		"has_variants",
-		"variant_of",
-		"description",
-	]
-	for field in fields_to_map:
-		website_item.update({field: doc.get(field)})
 
-	# Needed for publishing/mapping via Form UI only
-	if not frappe.flags.in_migrate and (doc.get("image") and not website_item.website_image):
-		website_item.website_image = doc.get("image")
+# //// Neoffice — added, for the same reason; Commera's function asks for the role itself.
+@frappe.whitelist()
+def bulk_set_item_source(website_items: str | list, warehouse: str, action: str = "add"):
+	"""Show or hide one stock source on several Website Items."""
+	from commera.multi_warehouse import sources
 
-	# //// Neoffice — see the block above (an Item with several images).
-	# Check if there are multiple images attached to the Item
-	item_images = []
-	
-	# Add the main image first if it exists
-	if doc.get("image"):
-		item_images.append(doc.get("image"))
-	
-	# Get attached files
-	try:
-		# Check if there are files attached to the Item doctype directly
-		attached_files = frappe.get_all(
-			"File",
-			filters={
-				"attached_to_doctype": "Item",
-				"attached_to_name": doc.get("item_code"),
-				"is_private": 0
-			},
-			fields=["file_url"]
-		)
-		
-		# Add attached file URLs that look like images and aren't already in our list
-		for file_doc in attached_files:
-			file_url = file_doc.file_url
-			# Check if it's an image by extension
-			if file_url and file_url not in item_images and (
-				file_url.lower().endswith(('.png', '.jpg', '.jpeg', '.gif', '.webp', '.svg'))
-			):
-				item_images.append(file_url)
-				
-	except Exception as e:
-		frappe.log_error(f"Error fetching item images: {str(e)}")
-	
-	# Create a slideshow if we have more than one image
-	if len(item_images) > 1:
-		try:
-			# Create a unique slideshow name
-			slideshow_name = f"item-{doc.get('item_code')}-slideshow"
-			
-			# Check if slideshow already exists
-			existing_slideshow = frappe.db.exists("Website Slideshow", slideshow_name)
-			
-			if existing_slideshow:
-				# Retrieve and update existing slideshow
-				slideshow = frappe.get_doc("Website Slideshow", slideshow_name)
-				
-				
-				# Remove existing slideshow items
-				slideshow.set("slideshow_items", [])
-				
-				# Re-add all current images to the slideshow
-				for idx, image_url in enumerate(item_images):
-					slideshow.append("slideshow_items", {
-						"image": image_url,
-						"heading": doc.get("item_name") if idx == 0 else "",
-						"description": doc.get("description") if idx == 0 else "",
-						"url": f"/webshop/{doc.get('item_group','').lower().replace(' ', '-')}/{doc.get('item_name','').lower().replace(' ', '-') or doc.get('item_code','').lower()}"
-					})
-				
-				slideshow.save()
-				
-				# Set the slideshow in the website item
-				website_item.slideshow = slideshow.name
-				
-			else:
-				# Create new slideshow
-				slideshow = frappe.new_doc("Website Slideshow")
-				slideshow.slideshow_name = slideshow_name
-				
-				# Add all images to the slideshow
-				for idx, image_url in enumerate(item_images):
-					slideshow.append("slideshow_items", {
-						"image": image_url,
-						"heading": doc.get("item_name") if idx == 0 else "",
-						"description": doc.get("description") if idx == 0 else "",
-						"url": f"/webshop/{doc.get('item_group','').lower().replace(' ', '-')}/{doc.get('item_name','').lower().replace(' ', '-') or doc.get('item_code','').lower()}"
-					})
-				
-				slideshow.save()
-				
-				# Set the slideshow in the website item
-				website_item.slideshow = slideshow.name
-		except Exception as e:
-			frappe.log_error(f"Error creating slideshow: {str(e)}")
+	return sources.bulk_set_item_source(website_items, warehouse, action)
 
-	if not save:
-		return website_item
-
-	website_item.save()
-
-	# Add to search cache
-	# //// Neoffice — removed insert_item_to_index (1f1e3a5204 "chore: remove
-	# //// RediSearch — no fleet bench carries an index any more").
-
-	return [website_item.name, website_item.web_item_name]
 
 # //// Neoffice — "Login Required to View Products" closed the single product page only: Item Group is open to
 # //// guests (allow_guest_to_view), so its has_website_permission below is never asked, and the listings read

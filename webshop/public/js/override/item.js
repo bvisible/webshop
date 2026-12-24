@@ -1,6 +1,7 @@
 frappe.ui.form.on("Item", {
 	refresh: function (frm) {
-		if (!frm.doc.__islocal) {
+		//// Neoffice — while Commera is on, the item's button towards the shop is Commera's (its item_online.js).
+		if (!frm.doc.__islocal && !window.commera?.puts_items_online) {
 			if (!frm.doc.published_in_website) {
 				frm.add_custom_button(__("Publish in Website"), function() {
 					//// Neoffice multi-site: with several websites, ask which ones the
