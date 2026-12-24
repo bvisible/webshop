@@ -9,7 +9,7 @@
 
 Webshop is the online shop of ERPNext, a Frappe app: catalogue, cart, checkout, payments, gift cards, loyalty, reseller tools, SEO, chat assistant.
 This repository (`bvisible/webshop`) is our fork of `frappe/webshop`, and it is **public**. We work on the branch `version-15`; what is pushed there
-is merged into `version-16` by a workflow. The shop is moving to another app, **Commera**: what already lives there is changed there (see "Rules").
+is merged into `version-16` by a workflow. **This app is being replaced by another one, Commera: nothing new is built here** (see "Rules").
 
 ## Commands
 
@@ -80,7 +80,11 @@ npm run visual:capture  # before and after a change of template or style, then v
   `NEOFFICE_FORK_MARKERS.md`. An unmarked change is lost at the next upstream merge, without a conflict; that file also lists what a merge must not bring back.
 - **RediSearch is gone on purpose** (tracker #223, the search is plain SQL): at a merge, keep ours.
 
-### Commera
+### Commera replaces this app
+- **A new feature, screen, setting or look goes to Commera** (`bvisible/commera`), never here, and nobody starts work here to make this shop better.
+  This app serves the shops that have not moved yet: on Frappe 15, then on Frappe 16 until each one passes to Commera.
+- **What is still fixed here**: a defect that stops a shop in service (an order, a payment, an amount), security, and what keeps the app running on both
+  versions. Look in Commera first: the same defect may be there, and that is where it matters.
 - **Commera must be in the bench: this app imports it.** `multi_warehouse/{sources,delays,procurement}.py` and `crud_events/item/update_website_item.py` are
   only names of Commera's modules (`commera/multi_warehouse/`, `commera/webshop_catalog/item_sync.py`). Change the engine there, never write a copy back here.
 - **Where Commera is awake and its box is ticked, it answers `/partner/v1`** instead of this app (`partner_api/renderer.py`).
