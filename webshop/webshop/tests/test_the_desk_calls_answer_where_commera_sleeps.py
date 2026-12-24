@@ -41,13 +41,24 @@ class TestTheDeskCallsAnswerWhereCommeraSleeps(unittest.TestCase):
 					self.assertEqual(website_item.make_website_item({"item_code": "ZZ"}, save=said), "made")
 				made.assert_called_with({"item_code": "ZZ"}, save=meant)
 
-	def test_a_draft_is_read_by_who_may_make_one(self):
+	def test_the_right_comes_before_any_answer(self):
+		"""Not saved, the draft says which warehouse holds the item; saved, « already exists » says it is in the shop."""
 		from webshop.webshop.doctype.website_item import website_item
 
-		with (
-			patch("commera.webshop_catalog.put_online.make_website_item") as made,
-			patch.object(website_item.frappe, "has_permission", side_effect=frappe.PermissionError) as asked,
-		):
-			self.assertRaises(frappe.PermissionError, website_item.make_website_item, {"item_code": "ZZ"}, save="0")
-		asked.assert_called_once_with("Website Item", "create", throw=True)
-		made.assert_not_called()
+		for save in ("0", "1"):
+			with (
+				self.subTest(save=save),
+				patch("commera.webshop_catalog.put_online.make_website_item") as made,
+				patch.object(website_item.frappe, "has_permission", side_effect=frappe.PermissionError) as asked,
+			):
+				self.assertRaises(
+					frappe.PermissionError, website_item.make_website_item, {"item_code": "ZZ"}, save=save
+				)
+				asked.assert_called_once_with("Website Item", "create", throw=True)
+				made.assert_not_called()
+
+	def test_the_button_is_drawn_for_who_may_publish(self):
+		script = (PACKAGE / "public/js/override/item.js").read_text()
+		asked = script.find('if (!frappe.model.can_create("Website Item")) return;')
+		self.assertGreater(asked, 0)
+		self.assertLess(asked, script.find('frm.add_custom_button(__("Publish in Website")'))

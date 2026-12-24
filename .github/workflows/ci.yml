@@ -360,6 +360,7 @@ jobs:
             webshop.webshop.tests.test_the_desk_calls_answer_where_commera_sleeps \
             webshop.webshop.tests.test_the_doctypes_load_without_commera \
             webshop.webshop.tests.test_an_item_is_saved_while_commera_sleeps \
+            webshop.webshop.tests.test_the_erp_works_without_commera \
             webshop.webshop.tests.test_shop_by_category \
             webshop.webshop.tests.test_item_group_page \
             webshop.webshop.tests.test_product_card \

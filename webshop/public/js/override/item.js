@@ -3,6 +3,8 @@ frappe.ui.form.on("Item", {
 		//// Neoffice — while Commera is on, the item's button towards the shop is Commera's (its item_online.js).
 		if (!frm.doc.__islocal && !window.commera?.puts_items_online) {
 			if (!frm.doc.published_in_website) {
+				//// Neoffice — for who may publish only: upstream shows it to every reader of the item, and the server refuses.
+				if (!frappe.model.can_create("Website Item")) return;
 				frm.add_custom_button(__("Publish in Website"), function() {
 					//// Neoffice multi-site: with several websites, ask which ones the
 					//// product goes on. All checked (default) = visible everywhere,

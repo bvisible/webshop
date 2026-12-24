@@ -5,6 +5,16 @@
 
 import sys  # //// Neoffice — see the note above
 
-from commera.multi_warehouse import procurement as engine_module  # //// Neoffice — the engine's own module
+# //// Neoffice — hooks.py names this path on the submit of an order, an invoice and a receipt: without the app on the bench,
+# //// they must still be submitted (webshop/without_commera.py).
+try:
+	from commera.multi_warehouse import procurement as engine_module
+except ModuleNotFoundError as error:
+	from webshop.webshop.without_commera import get_skipped_hook
 
-sys.modules[__name__] = engine_module  # //// Neoffice — this path IS that module from now on
+	process_sales_order = process_sales_invoice = get_skipped_hook(
+		error, "the purchase of what a supplier delivers"
+	)
+	notify_sales_orders_on_receipt = get_skipped_hook(error, "the note of a receipt on its orders")
+else:
+	sys.modules[__name__] = engine_module  # //// Neoffice — this path IS that module from now on

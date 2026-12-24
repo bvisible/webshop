@@ -1078,10 +1078,10 @@ def make_website_item(doc: str | dict | Document, save: bool | int = True):
 	# //// Neoffice — imported here, never at the top of the file (see above).
 	from commera.webshop_catalog import put_online
 
-	# //// Neoffice — `save` comes as text from a web request. Without it nothing is inserted, so nothing asked for a right:
-	# //// any signed-in account read the draft, with the warehouse that holds the item.
-	if not cint(save):
-		frappe.has_permission("Website Item", "create", throw=True)
+	# //// Neoffice — the right first, saved or not. Without `save` (text, from a web request) nothing is inserted, so nothing
+	# //// asked for it: any signed-in account read the draft, with the warehouse that holds the item. With it, the answer
+	# //// « already exists » came before the refusal, and told which items are in the shop.
+	frappe.has_permission("Website Item", "create", throw=True)
 	return put_online.make_website_item(doc, save=cint(save))
 
 
