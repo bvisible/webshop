@@ -1084,7 +1084,7 @@ def make_website_item(doc: str | dict | Document, save: bool | int = True):
 
 # //// Neoffice — added: the product list's « stock source » action, answered here where Commera sleeps (see above).
 @frappe.whitelist()
-def get_configured_sources():
+def get_configured_sources():  # permission-check: ok commera's function asks for the role (only_for)
 	"""The stock sources of the settings, for the product list's bulk action."""
 	from commera.multi_warehouse import sources
 
@@ -1093,7 +1093,7 @@ def get_configured_sources():
 
 # //// Neoffice — added, for the same reason; Commera's function asks for the role itself.
 @frappe.whitelist()
-def bulk_set_item_source(website_items: str | list, warehouse: str, action: str = "add"):
+def bulk_set_item_source(website_items: str | list, warehouse: str, action: str = "add"):  # permission-check: ok commera's function asks for the role (only_for)
 	"""Show or hide one stock source on several Website Items."""
 	from commera.multi_warehouse import sources
 
