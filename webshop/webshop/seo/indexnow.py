@@ -139,6 +139,15 @@ def queue_availability_flips(item_codes):
 		return
 	from webshop.webshop.seo.availability import schema_availability
 
+	try:
+		import webshop.webshop.multi_warehouse.sources
+	except ModuleNotFoundError as error:
+		# //// Neoffice — the shop's stock is read by Commera: without it, this job failed at every stock voucher.
+		from webshop.webshop.without_commera import skip
+
+		skip(error, "the stock told to the search engines", frappe._dict(doctype="Item", name=next(iter(item_codes), None)))
+		return
+
 	pages = frappe.get_all(
 		"Website Item",
 		filters={"item_code": ["in", list(item_codes)], "published": 1},
