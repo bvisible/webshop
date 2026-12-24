@@ -1,4 +1,6 @@
 # //// Neoffice — added file (no upstream equivalent).
+# //// Neoffice — 24.12.2026: the menu an instance draws is the theme's (neoffice_theme/customer_account/menu.py), whose hook
+# //// runs after this app's; this one is left for a bench without the theme, such as this app's CI. A change goes there.
 """One menu on every page of the customer's account (2026-10-25, neoffice-maintenance sidebar audit).
 
 The account's left menu is Frappe's portal menu: the enabled rows of Portal Settings, kept for the

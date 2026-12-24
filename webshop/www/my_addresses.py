@@ -1,3 +1,5 @@
+# //// Neoffice — 24.12.2026: an instance draws the theme's copy (neoffice_theme/www/my_addresses.py), which comes after this app; this one
+# //// is left for a bench without the theme, such as this app's CI. A change goes there.
 # //// Neoffice — added file (no upstream equivalent). Context of the address book page:
 # //// signs the visitor out to /login when anonymous, and sends an account that has no customer
 # //// to /me (a807dc8a10, 2026-01-03; neoffice-maintenance#2653).
