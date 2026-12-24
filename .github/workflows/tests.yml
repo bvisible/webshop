@@ -25,7 +25,7 @@ jobs:
     uses: bvisible/neoffice-ci/.github/workflows/frappe-app-ci.yml@main
     with:
       app: webshop
-      install_apps: erpnext,payments
+      install_apps: erpnext,payments,builder,commera
       test_args: ${{ inputs.test_args || '' }}
     # inherit: CI_REPORT_SECRET (deps are public bvisible forks: no read token needed)
     secrets: inherit

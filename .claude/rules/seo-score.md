@@ -4,7 +4,7 @@ paths:
   - "webshop/webshop/doctype/webshop_seo_snapshot/**"
   - "webshop/webshop/dashboard_chart_source/**"
   - "webshop/webshop/webshop_dashboard/**"
-  - "webshop/webshop/doctype/website_item/website_item*.js"
+  - "webshop/public/js/override/seo_preview.js"
 ---
 <!-- //// Neoffice — added file (no upstream equivalent): the product's score out of 100: its criteria, when it is computed, where it shows. -->
 

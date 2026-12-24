@@ -2,11 +2,8 @@
 # For license information, please see license.txt
 
 import frappe
-from frappe.model.document import Document
 
-
-class WebsiteOffer(Document):
-	pass
+# //// Neoffice — the type and its class are Commera's since 2026-12-24; what stays is the web method the page calls.
 
 
 # //// Neoffice — the product page's "More" link. offer_id took a filter from a JSON body, which walked the

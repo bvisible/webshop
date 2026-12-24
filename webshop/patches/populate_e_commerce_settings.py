@@ -5,7 +5,8 @@ from webshop.webshop.utils.setup import has_ecommerce_fields
 
 
 def execute():
-	frappe.reload_doc("webshop", "doctype", "webshop_settings")
+	# //// Neoffice — the types of the shop are defined in Commera (module « Commera Catalogue »).
+	frappe.reload_doc("commera_catalogue", "doctype", "webshop_settings")
 	frappe.reload_doc("portal", "doctype", "website_filter_field")
 	frappe.reload_doc("portal", "doctype", "website_attribute")
 

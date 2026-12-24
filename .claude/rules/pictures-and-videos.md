@@ -1,7 +1,6 @@
 ---
 paths:
   - "webshop/webshop/utils/{renditions,test_renditions,videos,test_videos}.py"
-  - "webshop/webshop/doctype/website_item_video/**"
   - "webshop/templates/generators/item/item_image.html"
   - "webshop/public/scss/webshop_product_gallery.scss"
   - "webshop/patches/make_picture_copies.py"

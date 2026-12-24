@@ -3,10 +3,8 @@
 
 frappe.ui.form.on("Webshop Settings", {
 	onload: function (frm) {
-		if (frm.doc.__onload && frm.doc.__onload.quotation_series) {
-			frm.fields_dict.quotation_series.df.options = frm.doc.__onload.quotation_series;
-			frm.refresh_field("quotation_series");
-		}
+		//// Neoffice — the numbering of the quotations is set by the type's own script, in Commera since 2026-12-24;
+		//// this file came here from doctype/webshop_settings, and is served by hooks.py (doctype_js).
 
 		frm.set_query('payment_gateway_account', function() {
 			//// Neoffice — the price-list query is scoped to selling lists; upstream offers every

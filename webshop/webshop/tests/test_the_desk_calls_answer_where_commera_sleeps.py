@@ -13,10 +13,9 @@ import frappe
 import webshop
 
 PACKAGE = pathlib.Path(webshop.__file__).parent
-DESK_FILES = (
-	"public/js/override/item.js",
-	"webshop/doctype/website_item/website_item_list.js",
-)
+DESK_FILES = ("public/js/override/item.js",)
+# The list of Website Items asks these while the webshop is installed; its script is Commera's.
+ASKED_BY_THE_LIST = ("get_configured_sources", "bulk_set_item_source")
 CALL = re.compile(r"""method:\s*["'](webshop\.[\w.]+)["']""")
 
 
@@ -31,6 +30,15 @@ class TestTheDeskCallsAnswerWhereCommeraSleeps(unittest.TestCase):
 					method = getattr(importlib.import_module(module), name)
 					self.assertIn(method, frappe.whitelisted)
 					self.assertEqual(method.__module__.split(".")[0], "webshop")
+
+	def test_the_list_of_website_items_finds_its_two_methods_here(self):
+		from webshop.webshop.doctype.website_item import website_item
+
+		for name in ASKED_BY_THE_LIST:
+			with self.subTest(name=name):
+				method = getattr(website_item, name)
+				self.assertIn(method, frappe.whitelisted)
+				self.assertEqual(method.__module__.split(".")[0], "webshop")
 
 	def test_the_item_goes_online_through_the_one_copy(self):
 		from webshop.webshop.doctype.website_item import website_item

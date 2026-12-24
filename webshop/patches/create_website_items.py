@@ -7,11 +7,12 @@ def execute():
 	if frappe.get_all("Website Item", limit=1):
 		return
 
-	frappe.reload_doc("webshop", "doctype", "website_item")
-	frappe.reload_doc("webshop", "doctype", "website_item_tabbed_section")
-	frappe.reload_doc("webshop", "doctype", "website_offer")
-	frappe.reload_doc("webshop", "doctype", "recommended_items")
-	frappe.reload_doc("webshop", "doctype", "webshop_settings")
+	# //// Neoffice — the types of the shop are defined in Commera (module « Commera Catalogue »).
+	frappe.reload_doc("commera_catalogue", "doctype", "website_item")
+	frappe.reload_doc("commera_catalogue", "doctype", "website_item_tabbed_section")
+	frappe.reload_doc("commera_catalogue", "doctype", "website_offer")
+	frappe.reload_doc("commera_catalogue", "doctype", "recommended_items")
+	frappe.reload_doc("commera_catalogue", "doctype", "webshop_settings")
 	frappe.reload_doc("stock", "doctype", "item")
 
 	item_fields = [

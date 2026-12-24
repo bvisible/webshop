@@ -7,7 +7,7 @@ import frappe
 
 def execute():
 	if not frappe.db.has_column("Website Item", "sold"):
-		frappe.reload_doc("webshop", "doctype", "website_item")
+		frappe.reload_doc("commera_catalogue", "doctype", "website_item")
 	from webshop.webshop.utils.used_items import SECOND_HAND_CONDITIONS, refresh_sold_flag
 
 	for name in frappe.get_all(

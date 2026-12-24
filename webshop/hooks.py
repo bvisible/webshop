@@ -8,7 +8,10 @@ app_email = "contact@frappe.io"
 app_license = "GNU General Public License (v3)"
 app_version = _version
 
-required_apps = ["payments", "erpnext"]
+# //// Neoffice — Commera holds the 15 types of the shop (Website Item, Webshop Settings…) since 2026-12-24: nothing here
+# //// works without it, and a migrate refuses to start on a site that lacks it (setup/commera_first.py)
+required_apps = ["payments", "erpnext", "bvisible/commera"]
+before_migrate = "webshop.setup.commera_first.check"
 
 web_include_css = "webshop-web.bundle.css"
 
@@ -195,7 +198,10 @@ override_doctype_class = {
 	# //// Neoffice — added: a webshop order that is paid must end as an INVOICE,
 	# //// not stop at the Sales Order (536741147b, 2026-07-27 "facturer la
 	# //// commande payée au lieu de s'arrêter à la commande client").
-	"Sales Invoice": "webshop.webshop.doctype.override_doctype.sales_invoice.SalesInvoice"
+	"Sales Invoice": "webshop.webshop.doctype.override_doctype.sales_invoice.SalesInvoice",
+	# //// Neoffice — the two types are Commera's since 2026-12-24: the webshop's page and rules extend its classes
+	"Website Item": "webshop.webshop.doctype.website_item.website_item.WebsiteItem",
+	"Webshop Settings": "webshop.webshop.doctype.webshop_settings.webshop_settings.WebshopSettings",
 }
 
 doctype_js = {
@@ -209,6 +215,7 @@ doctype_js = {
 	"Item Group": ["public/js/override/cross_sell_trigger.js", "public/js/override/seo_preview.js"],
 	"Brand": ["public/js/override/cross_sell_trigger.js", "public/js/override/seo_preview.js"],
 	"Website Item": "public/js/override/seo_preview.js",
+	"Webshop Settings": "public/js/override/webshop_settings.js",  # //// Neoffice — the type is Commera's
 	"Homepage": "public/js/override/homepage.js",
 	"Coupon Code": "public/js/coupon_code.js",
 	# //// Neoffice — added: "Payment received" on a request the shop raised for a

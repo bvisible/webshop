@@ -10,6 +10,16 @@ This file is the other half of that map: **what cannot carry a comment** — JSO
 compiled catalogues, bundle entry points, images — plus the whitespace-only
 divergences no marker can sit on.
 
+
+## Fifteen types live in `commera` (version-16 only, 2026-12-24)
+
+`Website Item`, `Webshop Settings` and their thirteen child tables are defined in `bvisible/commera`, module « Commera Catalogue »,
+with the same tables and rows. What stays here of them: the classes of the shop, which extend Commera's (`override_doctype_class`),
+and their form scripts (`public/js/override/`). In version-15 they are still whole here. A change of one of their
+`.json` in version-15 stops the carry to version-16, which names the file: take the change in `commera`, by hand. A path that starts
+with `commera/` below is in that repository. `webshop/setup/commera_first.py` refuses a `migrate` where Commera is missing, before any
+definition is touched.
+
 ## Base of the divergence
 
 | | |
@@ -69,18 +79,18 @@ No upstream equivalent; the whole file is ours.
 
 | file | what it is | commit |
 |---|---|---|
-| `webshop/webshop/doctype/webshop_payment_method/webshop_payment_method.json` | child table of the checkout tiles: one row per method offered, with its gateway, template path and order | `3bc2d836f1` (2025-02-11), then `5a94882904`, `6dd98db146`, `cb8104c7bd`, `4cfd8ca287` |
-| `webshop/webshop/doctype/webshop_trust_item/webshop_trust_item.json` | child table of the trust badges shown in the buy box | `02775e7eaf` (2026-07-06) |
-| `webshop/webshop/doctype/gift_card_amount/gift_card_amount.json` | child table of the face values a shop offers for its gift cards | `3bc2d836f1` (2025-02-11) |
-| `webshop/webshop/doctype/b2b_customer_group/b2b_customer_group.json` | child table of the customer groups routed to the B2B tunnel | `48e2708353` (2025-03-13) |
+| `commera/commera_catalogue/doctype/webshop_payment_method/webshop_payment_method.json` | child table of the checkout tiles: one row per method offered, with its gateway, template path and order | `3bc2d836f1` (2025-02-11), then `5a94882904`, `6dd98db146`, `cb8104c7bd`, `4cfd8ca287` |
+| `commera/commera_catalogue/doctype/webshop_trust_item/webshop_trust_item.json` | child table of the trust badges shown in the buy box | `02775e7eaf` (2026-07-06) |
+| `commera/commera_catalogue/doctype/gift_card_amount/gift_card_amount.json` | child table of the face values a shop offers for its gift cards | `3bc2d836f1` (2025-02-11) |
+| `commera/commera_catalogue/doctype/b2b_customer_group/b2b_customer_group.json` | child table of the customer groups routed to the B2B tunnel | `48e2708353` (2025-03-13) |
 | `webshop/webshop/doctype/frequently_bought_together/frequently_bought_together.json` | pairs computed nightly from past orders | `3c1e847e26` (2025-06-24) |
 | `webshop/webshop/doctype/cross_sell_offer/cross_sell_offer.json` | cross-sell / order-bump offers, carried by a generated Pricing Rule | `8c29208cca` (2026-09-03) |
 | `webshop/webshop/doctype/purchase_follow_up/purchase_follow_up.json` + `_step`, `_entry`, `_log` | per-product purchase follow-up e-mails: the campaign, its steps, the enrolled customers, what was sent | `5d19e3fed9` (2026-09-03) |
 | `webshop/webshop/doctype/abandoned_cart_reminder/abandoned_cart_reminder.json` | abandoned-cart reminders | `5d19e3fed9` (2026-09-03) |
-| `webshop/webshop/doctype/webshop_warehouse_source/webshop_warehouse_source.json`, `website_item_warehouse_source/website_item_warehouse_source.json` | multi-warehouse: the shop's sources, and the per-product override | `5bf2e88a1b` (2026-08-25), `98bdb60ccf` (2026-08-26) |
+| `commera/commera_catalogue/doctype/webshop_warehouse_source/webshop_warehouse_source.json`, `website_item_warehouse_source/website_item_warehouse_source.json` | multi-warehouse: the shop's sources, and the per-product override | `5bf2e88a1b` (2026-08-25), `98bdb60ccf` (2026-08-26) |
 | `webshop/webshop/doctype/webshopsi_settings/webshopsi_settings.json`, `webshopsi_country/webshopsi_country.json`, `webshopsi_invoice_installments/webshopsi_invoice_installments.json` | the "Facture" (pay-on-invoice) method, folded in from the standalone `webshopsi_integration` app | `662c26b650` (2026-05-26) |
-| `webshop/webshop/doctype/website_item_video/website_item_video.json` | child table of a product's videos (YouTube, Vimeo or a hosted file, title, poster), drawn by the gallery | `b89dd9080b` (2026-09-13) |
-| `webshop/webshop/doctype/reseller_catalogue_group/reseller_catalogue_group.json` | child table of the customer groups allowed to use the reseller catalogue, a row of Webshop Settings | reseller catalogue, lot 0 (2026-10-30) |
+| `commera/commera_catalogue/doctype/website_item_video/website_item_video.json` | child table of a product's videos (YouTube, Vimeo or a hosted file, title, poster), drawn by the gallery | `b89dd9080b` (2026-09-13) |
+| `commera/commera_catalogue/doctype/reseller_catalogue_group/reseller_catalogue_group.json` | child table of the customer groups allowed to use the reseller catalogue, a row of Webshop Settings | reseller catalogue, lot 0 (2026-10-30) |
 | `webshop/webshop/doctype/reseller_catalogue_profile/reseller_catalogue_profile.json` | a reseller's brand: logo, colours, contact details and the markup they apply to the prices of their catalogues | reseller catalogue, lot 0 (2026-10-30) |
 | `webshop/webshop/doctype/reseller_catalogue/reseller_catalogue.json` | one catalogue a reseller asked for: what it was made from, how far its job is, and its private file (a PDF, a workbook or a CSV; kept 30 days) | reseller catalogue, lots 2 and 3 (2026-10-31) |
 | `webshop/webshop/doctype/reseller_feed/reseller_feed.json` | a reseller's product feed: what it is made from, how far its refresh is, and the hashed secret of the address it is read at | reseller catalogue, lot 3 (2026-10-31) |
@@ -99,7 +109,7 @@ No upstream equivalent; the whole file is ours.
 These are the ones a merge will conflict on. Fields listed are candidates for
 Custom Fields if we ever want to shrink the divergence.
 
-**`webshop/webshop/doctype/website_item/website_item.json`**
+**`commera/commera_catalogue/doctype/website_item/website_item.json`**
 (`3bc2d836f1` 2025-02-11 · `31feefcae6` 2026-04-19 · `5bf2e88a1b` 2026-08-25 · `d984eff855` 2026-09-03)
 - added: `is_gift_card`; `item_condition`, `condition_grade`, `condition_of_item`,
   `condition_details` (second-hand goods, the /occasions page);
@@ -118,7 +128,7 @@ Custom Fields if we ever want to shrink the divergence.
   sections above were inserted.
 - `field_order` re-shuffled accordingly.
 
-**`webshop/webshop/doctype/webshop_settings/webshop_settings.json`** (31 commits)
+**`commera/commera_catalogue/doctype/webshop_settings/webshop_settings.json`** (31 commits)
 - The merge of upstream's `version-15` (2026-12-12) changes nothing here: its additions (`allow_non_website_items_in_cart_quotation`, `row_format` and the `field_order` entry) already came from `develop` `5c37696b29`; its RediSearch help link (`7389a70ce7`) edits `redisearch_warning`, a field we removed (#223).
 - **Structure**: the single was re-cut into five tabs — `tab_general`,
   `tab_filters`, `tab_cart`, `tab_features`, `tab_emails` (+ `tab_advanced`) —
@@ -228,7 +238,7 @@ is recognised for what it is.
   `webshop/patches.txt`, `webshop/public/scss/webshop-web.bundle.scss`,
   `webshop/public/scss/webshop_cart.scss`,
   `webshop/webshop/shopping_cart/cart.py`,
-  `webshop/webshop/doctype/website_item/website_item_list.js`,
+  `commera/commera_catalogue/doctype/website_item/website_item_list.js`,
   `webshop/www/shop-by-category/index.js`, and the three DocType JSONs above.
 - **Tabs**: since upstream's `ebc1b8347c` its `version-15` line is in tabs too; `webshop/hooks.py`, `payment_request.py` and `validate_duplicate_website_item.py` follow it. No divergence left on that point.
 - **Old form kept (no marker possible)**: our hunks keep the pre-prettier form (single quotes, no trailing comma, `.5rem`, upper-case hex) in `public/scss/webshop_cart.scss`, `public/js/product_ui/views.js`, `templates/generators/item/item_inquiry.js`, `templates/pages/cart.js`, `templates/pages/order.js`, `public/js/shopping_cart.js`, `www/all-products/index.js` and `templates/generators/item/item_configure.js`; the rest of each file is upstream's new form.
@@ -296,8 +306,8 @@ say why; never delete a row to get a green run.
 
 ## Auto-marked (fork-markers workflow)
 
-- `webshop/webshop/doctype/store_closure/store_closure.json` — new child table (`from_date`, `to_date`, `label`) of exceptional store closures, shown on `/store-hours` and the public opening-hours block — no upstream equivalent (afaa23b6d8 "feat(magasin): les horaires d'ouverture, saisis dans les réglages et affichés partout")
-- `webshop/webshop/doctype/store_opening_hours/store_opening_hours.json` — new child table (`weekday`, `opens`, `closes`), one row per opening range (two for a day with a lunch break) — no upstream equivalent (afaa23b6d8 "feat(magasin): les horaires d'ouverture, saisis dans les réglages et affichés partout")
+- `commera/commera_catalogue/doctype/store_closure/store_closure.json` — new child table (`from_date`, `to_date`, `label`) of exceptional store closures, shown on `/store-hours` and the public opening-hours block — no upstream equivalent (afaa23b6d8 "feat(magasin): les horaires d'ouverture, saisis dans les réglages et affichés partout")
+- `commera/commera_catalogue/doctype/store_opening_hours/store_opening_hours.json` — new child table (`weekday`, `opens`, `closes`), one row per opening range (two for a day with a lunch break) — no upstream equivalent (afaa23b6d8 "feat(magasin): les horaires d'ouverture, saisis dans les réglages et affichés partout")
 - `webshop/webshop/report/shop_assistant_usage/shop_assistant_usage.json` — new report (by day or by customer, with the estimated cost) that the assistant service is billed from — no upstream equivalent (84412d0bec "feat(assistant): rapport d'usage, purge de nuit, conversations sur la fiche client")
 - `webshop/webshop/report/visits_from_ai_assistants/visits_from_ai_assistants.json` — new report: the visits AI assistants sent (by referrer host or utm_source, from Web Page View), by assistant, page or day — the measure of the GEO work, neoffice-maintenance#691 lot 4 — no upstream equivalent
 - `webshop/webshop/report/catalogue_ready_for_google/catalogue_ready_for_google.json` — new prepared report: every published product of a site as the Google feed sees it (sent, or left out and why) with what would make its listing better — neoffice-maintenance#691 lot 6 — no upstream equivalent
@@ -332,16 +342,16 @@ webshop/webshop/dashboard_chart_source/webshop_google_shopping_status/webshop_go
 webshop/webshop/dashboard_chart_source/webshop_seo_score_bands/webshop_seo_score_bands.json
 webshop/webshop/dashboard_chart_source/webshop_seo_score_history/webshop_seo_score_history.json
 webshop/webshop/doctype/abandoned_cart_reminder/abandoned_cart_reminder.json
-webshop/webshop/doctype/b2b_customer_group/b2b_customer_group.json
+commera/commera_catalogue/doctype/b2b_customer_group/b2b_customer_group.json
 webshop/webshop/doctype/cross_sell_offer/cross_sell_offer.json
 webshop/webshop/doctype/frequently_bought_together/frequently_bought_together.json
-webshop/webshop/doctype/gift_card_amount/gift_card_amount.json
+commera/commera_catalogue/doctype/gift_card_amount/gift_card_amount.json
 webshop/webshop/doctype/item_review/item_review.json
 webshop/webshop/doctype/purchase_follow_up/purchase_follow_up.json
 webshop/webshop/doctype/purchase_follow_up_entry/purchase_follow_up_entry.json
 webshop/webshop/doctype/purchase_follow_up_log/purchase_follow_up_log.json
 webshop/webshop/doctype/purchase_follow_up_step/purchase_follow_up_step.json
-webshop/webshop/doctype/reseller_catalogue_group/reseller_catalogue_group.json
+commera/commera_catalogue/doctype/reseller_catalogue_group/reseller_catalogue_group.json
 webshop/webshop/doctype/reseller_catalogue_profile/reseller_catalogue_profile.json
 webshop/webshop/doctype/reseller_catalogue/reseller_catalogue.json
 webshop/webshop/doctype/reseller_feed/reseller_feed.json
@@ -353,19 +363,19 @@ webshop/webshop/doctype/shop_assistant_conversation/shop_assistant_conversation.
 webshop/webshop/doctype/shop_assistant_message/shop_assistant_message.json
 webshop/webshop/doctype/shop_assistant_sample/shop_assistant_sample.json
 webshop/webshop/doctype/shop_assistant_usage_day/shop_assistant_usage_day.json
-webshop/webshop/doctype/store_closure/store_closure.json
-webshop/webshop/doctype/store_opening_hours/store_opening_hours.json
-webshop/webshop/doctype/webshop_payment_method/webshop_payment_method.json
+commera/commera_catalogue/doctype/store_closure/store_closure.json
+commera/commera_catalogue/doctype/store_opening_hours/store_opening_hours.json
+commera/commera_catalogue/doctype/webshop_payment_method/webshop_payment_method.json
 webshop/webshop/doctype/webshop_seo_snapshot/webshop_seo_snapshot.json
-webshop/webshop/doctype/webshop_settings/webshop_settings.json
-webshop/webshop/doctype/webshop_trust_item/webshop_trust_item.json
-webshop/webshop/doctype/webshop_warehouse_source/webshop_warehouse_source.json
+commera/commera_catalogue/doctype/webshop_settings/webshop_settings.json
+commera/commera_catalogue/doctype/webshop_trust_item/webshop_trust_item.json
+commera/commera_catalogue/doctype/webshop_warehouse_source/webshop_warehouse_source.json
 webshop/webshop/doctype/webshopsi_country/webshopsi_country.json
 webshop/webshop/doctype/webshopsi_invoice_installments/webshopsi_invoice_installments.json
 webshop/webshop/doctype/webshopsi_settings/webshopsi_settings.json
-webshop/webshop/doctype/website_item/website_item.json
-webshop/webshop/doctype/website_item_video/website_item_video.json
-webshop/webshop/doctype/website_item_warehouse_source/website_item_warehouse_source.json
+commera/commera_catalogue/doctype/website_item/website_item.json
+commera/commera_catalogue/doctype/website_item_video/website_item_video.json
+commera/commera_catalogue/doctype/website_item_warehouse_source/website_item_warehouse_source.json
 webshop/webshop/number_card/average_seo_score/average_seo_score.json
 webshop/webshop/number_card/products_sent_to_google_shopping/products_sent_to_google_shopping.json
 webshop/webshop/number_card/products_without_a_description/products_without_a_description.json

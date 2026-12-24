@@ -2,10 +2,11 @@
 # For license information, please see license.txt
 
 import frappe
+# //// Neoffice — the type is defined in Commera; the class below extends its own.
+from commera.commera_catalogue.doctype.webshop_settings.webshop_settings import WebshopSettings as CommeraWebshopSettings
 from frappe import _
-from frappe.model.document import Document
 # //// Neoffice — flt imported for the gift-card amounts and the price filter bounds.
-from frappe.utils import cint, flt
+from frappe.utils import flt
 
 # //// Neoffice — only the module-loaded probe is kept: RediSearch is disabled and the
 # //// search runs on SQL (c54680b459 / e580d79023, 2025-12-15), so the settings that
@@ -17,24 +18,15 @@ class ShoppingCartSetupError(frappe.ValidationError):
 	pass
 
 
-class WebshopSettings(Document):
-	def onload(self):
-		self.get("__onload").quotation_series = frappe.get_meta("Quotation").get_options("naming_series")
-
-		# //// Neoffice — removed the is_redisearch_loaded write (1f1e3a5204 "chore: remove
-		# //// RediSearch — no fleet bench carries an index any more"): it wrote to a field
-		# //// the DocType JSON no longer has.
-
+# //// Neoffice — the type is Commera's since 2026-12-24, with what its stock engine asks of it: this class extends that one
+# //// (hooks.py, override_doctype_class) with what only the webshop's pages use, and leaves with the app.
+class WebshopSettings(CommeraWebshopSettings):
 	def validate(self):
 		self.validate_field_filters(self.filter_fields, self.enable_field_filters)
 		self.validate_attribute_filters()
 		self.validate_checkout()
-		# //// Neoffice — multi-warehouse: validate the source table and, on
-		# //// activation, set the two ERPNext prerequisites (Selling and Buying
-		# //// "allow multiple items"), without which a two-line order of the
-		# //// same item is rejected. Done here so activating the feature is
-		# //// self-contained instead of relying on a fleet-wide patch.
-		self.validate_multi_warehouse()
+		# //// Neoffice — Commera's part: the stock sources, and what goes off with the shop.
+		super().validate()
 		# //// Neoffice — the Google Shopping feed's address carries a token (seo/feeds/google.py,
 		# //// #691 lot 3): drawn once, when the feed is switched on, and kept.
 		if self.get("enable_google_feed") and not self.get("google_feed_token"):
@@ -44,21 +36,8 @@ class WebshopSettings(Document):
 		if self.get("enable_indexnow") and not self.get("indexnow_key"):
 			self.indexnow_key = frappe.generate_hash(length=32)
 
-		# Cascade-disable the options
-		if not self.enabled:
-			self.enable_checkout = 0
-			self.enable_checkout_page = 0
-			self.enable_guest_cart = 0
-		elif not self.enable_checkout:
-			self.enable_checkout_page = 0
-			self.enable_guest_cart = 0
-		elif not self.enable_checkout_page:
-			self.enable_guest_cart = 0
-
 		if self.enabled:
 			self.validate_price_list_exchange_rate()
-
-		frappe.clear_document_cache("Webshop Settings", "Webshop Settings")
 
 		# //// Neoffice — the gift-card switch is remembered before the save so after_save can
 		# //// add or remove the portal menu entry when it changes (2f63a51219, 2025-12-12).
@@ -76,80 +55,6 @@ class WebshopSettings(Document):
 		self.update_gift_card_template()
 		self.update_gift_cards_menu()
 		self.update_loyalty_points_menu()
-
-	# //// Neoffice — added method (multi-warehouse feature).
-	def validate_multi_warehouse(self):
-		if not self.enable_multi_warehouse:
-			return
-
-		seen = set()
-		item_meta = frappe.get_meta("Item")
-		for row in self.warehouse_sources or []:
-			if row.warehouse in seen:
-				frappe.throw(
-					_("Warehouse Source row #{0}: warehouse {1} is listed twice").format(
-						row.idx, row.warehouse
-					)
-				)
-			seen.add(row.warehouse)
-
-			if row.stock_basis == "Item Field":
-				if not row.stock_field or not item_meta.has_field(row.stock_field):
-					frappe.throw(
-						_(
-							"Warehouse Source row #{0}: field {1} does not exist on Item"
-						).format(row.idx, row.stock_field or "?")
-					)
-				field_type = item_meta.get_field(row.stock_field).fieldtype
-				if field_type not in ("Int", "Float"):
-					frappe.throw(
-						_(
-							"Warehouse Source row #{0}: field {1} must be numeric (Int or Float), not {2}"
-						).format(row.idx, row.stock_field, field_type)
-					)
-
-			if row.order_day_of_month and not (1 <= cint(row.order_day_of_month) <= 28):
-				frappe.throw(
-					_(
-						"Warehouse Source row #{0}: Order Day of Month must be between 1 and 28"
-					).format(row.idx)
-				)
-
-		# Two lines of the same item (one per source) require these two
-		# ERPNext settings; set them on activation and tell the merchant.
-		for doctype in ("Selling Settings", "Buying Settings"):
-			if not cint(frappe.db.get_single_value(doctype, "allow_multiple_items")):
-				frappe.db.set_single_value(doctype, "allow_multiple_items", 1)
-				frappe.msgprint(
-					_(
-						"Multi-warehouse: enabled \"Allow Item to Be Added Multiple Times in a Transaction\" in {0}"
-					).format(_(doctype)),
-					alert=True,
-				)
-
-		# Reserving received goods for the customer order is entirely native:
-		# turn on the two Stock Settings that drive it.
-		if cint(self.reserve_stock_on_receipt):
-			for fieldname in (
-				"enable_stock_reservation",
-				"auto_reserve_stock_for_sales_order_on_purchase",
-			):
-				if not frappe.get_meta("Stock Settings").has_field(fieldname):
-					frappe.msgprint(
-						_(
-							"Stock reservation is not available in this ERPNext version; received goods will not be reserved."
-						),
-						alert=True,
-					)
-					break
-				if not cint(frappe.db.get_single_value("Stock Settings", fieldname)):
-					frappe.db.set_single_value("Stock Settings", fieldname, 1)
-					frappe.msgprint(
-						_("Multi-warehouse: enabled {0} in Stock Settings").format(
-							frappe.get_meta("Stock Settings").get_label(fieldname)
-						),
-						alert=True,
-					)
 
 	# //// Neoffice — the currency-symbol cache is dropped when the settings change, or a
 	# //// shop kept printing "CHF" for an hour after turning the setting off (0134ef756e,

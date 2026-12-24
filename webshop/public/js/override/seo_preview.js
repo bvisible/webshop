@@ -471,3 +471,14 @@ if (!webshop.seo.preview.registered) {
 		});
 	}
 }
+
+//// Neoffice — what Google Shopping gets of this product, and what would make its listing better: the report
+//// Catalogue Ready for Google, on this item (#691 lot 6). From doctype/website_item, whose script is Commera's now.
+frappe.ui.form.on("Website Item", {
+	refresh(frm) {
+		if (frm.is_new()) return;
+		frm.add_custom_button(__("Google Shopping"), () => {
+			frappe.set_route("query-report", "Catalogue Ready for Google", { website_item: frm.doc.name });
+		}, __("View"));
+	},
+});

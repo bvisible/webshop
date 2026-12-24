@@ -6,7 +6,6 @@ paths:
   - "webshop/templates/pages/{cart,checkout,order}.js"
   - "webshop/templates/payments/**"
   - "webshop/webshop/utils/payment_methods.py"
-  - "webshop/webshop/doctype/webshop_payment_method/**"
   - "webshop/public/js/override/{payment_request,sales_order}.js"
 ---
 <!-- //// Neoffice — added file (no upstream equivalent): the payment methods, the held order, the coupon in the summaries, the checkout's markup. -->

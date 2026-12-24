@@ -23,8 +23,7 @@ def copy_from_ecommerce_settings():
 	if not has_ecommerce_fields():
 		return
 
-	frappe.reload_doc("webshop", "doctype", "webshop_settings")
-
+	# //// Neoffice — the type is Commera's, installed first (required_apps): it needs no reload here.
 	qb = frappe.qb
 	table = frappe.qb.Table("tabSingles")
 	old_doctype = "E Commerce Settings"

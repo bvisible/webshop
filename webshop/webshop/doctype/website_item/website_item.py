@@ -3,13 +3,13 @@
 
 # //// Neoffice — `import json` left with the body of make_website_item, now in Commera.
 import frappe
+from commera.commera_catalogue.doctype.website_item.website_item import WebsiteItem as CommeraWebsiteItem
 from erpnext.utilities.product import get_price
 from frappe import _
 # //// Neoffice — Document, for the annotation of make_website_item (see there).
 from frappe.model.document import Document
-from frappe.utils import cint, cstr, flt, get_email_address, random_string
+from frappe.utils import cint, flt, get_email_address
 from frappe.website.doctype.website_slideshow.website_slideshow import get_slideshow
-from frappe.website.website_generator import WebsiteGenerator
 
 from webshop.webshop.doctype.item_review.item_review import get_item_reviews
 from webshop.webshop.doctype.override_doctype.item_group import (
@@ -25,7 +25,10 @@ from webshop.webshop.variant_selector.item_variants_cache import (
 )
 
 
-class WebsiteItem(WebsiteGenerator):
+# //// Neoffice — the type is Commera's since 2026-12-24: its definition, its naming, its address and what a save checks are
+# //// there (commera_catalogue/doctype/website_item). This class extends that one (hooks.py, override_doctype_class) with
+# //// the webshop's own page and leaves with the app. Frappe refuses a class that does not extend the type's own.
+class WebsiteItem(CommeraWebsiteItem):
 	website = frappe._dict(
 		page_title_field="web_item_name",
 		condition_field="published",
@@ -33,25 +36,10 @@ class WebsiteItem(WebsiteGenerator):
 		no_cache=1,
 	)
 
-	def autoname(self):
-		# use naming series to accomodate items with same name (different item code)
-		from frappe.model.naming import get_default_naming_series, make_autoname
-
-		naming_series = get_default_naming_series("Website Item")
-		if not self.name and naming_series:
-			self.name = make_autoname(naming_series, doc=self)
-
-	def onload(self):
-		super().onload()
-
+	# //// Neoffice — autoname left with the type (Commera), and the first three checks of validate.
 	def validate(self):
 		super().validate()
 
-		if not self.item_code:
-			frappe.throw(_("Item Code is required"), title=_("Mandatory"))
-
-		self.validate_duplicate_website_item()
-		self.validate_website_image()
 		self.make_thumbnail()
 		# //// Neoffice — product videos (utils/videos.py): the flag mirrors the playable rows
 		# //// of the `videos` table, so a listing badges the tile without a join (2026-09-13).
@@ -90,26 +78,13 @@ class WebsiteItem(WebsiteGenerator):
 		# //// RediSearch — no fleet bench carries an index any more").
 		self.publish_unpublish_desk_item(publish=False)
 
-	def validate_duplicate_website_item(self):
-		existing_web_item = frappe.db.exists("Website Item", {"item_code": self.item_code})
-		if existing_web_item and existing_web_item != self.name:
-			message = _("Website Item already exists against Item {0}").format(frappe.bold(self.item_code))
-			frappe.throw(message, title=_("Already Published"))
-
+	# //// Neoffice — validate_duplicate_website_item left with the type (Commera).
 	def publish_unpublish_desk_item(self, publish=True):
 		if frappe.db.get_value("Item", self.item_code, "published_in_website") and publish:
 			return  # if already published don't publish again
 		frappe.db.set_value("Item", self.item_code, "published_in_website", publish)
 
-	def make_route(self):
-		"""Called from set_route in WebsiteGenerator."""
-		if not self.route:
-			return (
-				cstr(frappe.db.get_value("Item Group", self.item_group, "route"))
-				+ "/"
-				+ self.scrub((self.item_name if self.item_name else self.item_code) + "-" + random_string(5))
-			)
-
+	# //// Neoffice — make_route left with the type (Commera).
 	def update_template_item(self):
 		"""Publish Template Item if Variant is published."""
 		if self.variant_of:
@@ -121,40 +96,7 @@ class WebsiteItem(WebsiteGenerator):
 					template_item.flags.ignore_permissions = True
 					make_website_item(template_item)
 
-	def validate_website_image(self):
-		if frappe.flags.in_import:
-			return
-
-		"""Validate if the website image is a public file"""
-		if not self.website_image:
-			return
-
-		# find if website image url exists as public
-		file_doc = frappe.get_all(
-			"File",
-			filters={"file_url": self.website_image},
-			fields=["name", "is_private"],
-			order_by="is_private asc",
-			limit_page_length=1,
-		)
-
-		if file_doc:
-			file_doc = file_doc[0]
-
-		if not file_doc:
-			frappe.msgprint(
-				_("Website Image {0} attached to Item {1} cannot be found").format(
-					self.website_image, self.name
-				)
-			)
-
-			self.website_image = None
-
-		elif file_doc.is_private:
-			frappe.msgprint(_("Website Image should be a public file or website URL"))
-
-			self.website_image = None
-
+	# //// Neoffice — validate_website_image left with the type (Commera).
 	def make_thumbnail(self):
 		"""Make a thumbnail of `website_image`"""
 		if frappe.flags.in_import or frappe.flags.in_migrate:
@@ -1014,11 +956,7 @@ def invalidate_cache_for_web_item(doc):
 	invalidate_item_variants_cache_for_website(doc)
 
 
-def on_doctype_update():
-	# since route is a Text column, it needs a length for indexing
-	frappe.db.add_index("Website Item", ["route(500)"])
-
-
+# //// Neoffice — on_doctype_update (the index on `route`) left with the type (Commera).
 def check_if_user_is_customer(user=None):
 	from frappe.contacts.doctype.contact.contact import get_contact_name
 

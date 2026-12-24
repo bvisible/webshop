@@ -79,6 +79,11 @@ def app_file(*parts):
 	return os.path.join(frappe.get_app_path("webshop"), *parts)
 
 
+def get_settings_json():
+	# //// Neoffice — the type is Commera's since 2026-12-24
+	return frappe.get_app_path("commera", "commera_catalogue", "doctype", "webshop_settings", "webshop_settings.json")
+
+
 def read_app_file(*parts):
 	with open(app_file(*parts)) as source:
 		return source.read()
@@ -694,7 +699,7 @@ class TestOffer(Fixture):
 
 class TestSettingsRights(Fixture):
 	def test_a_portal_account_has_no_row_on_the_settings(self):
-		rules = json.loads(read_app_file("webshop/doctype/webshop_settings/webshop_settings.json"))["permissions"]
+		rules = json.loads(read_app_file(get_settings_json()))["permissions"]
 		roles = [rule["role"] for rule in rules]
 		self.assertNotIn("All", roles)
 		self.assertIn("Desk User", roles, "the forms and the pages of the desk keep reading it")
@@ -757,7 +762,7 @@ class TestRightsOfTheJson(Fixture):
 	"""What the rows do once a migrate has brought them, on the site's own routes."""
 
 	REVIEW_RULES = ("Item Review", "webshop/doctype/item_review/item_review.json")
-	SETTINGS_RULES = ("Webshop Settings", "webshop/doctype/webshop_settings/webshop_settings.json")
+	SETTINGS_RULES = "Webshop Settings"
 	READ = "frappe.client.get_single_value"
 
 	def review(self, **values):
@@ -787,18 +792,18 @@ class TestRightsOfTheJson(Fixture):
 		self.assertTrue(frappe.db.exists("Item Review", {"website_item": self.web_item, "user": USER}))
 
 	def test_a_portal_account_reads_no_setting(self):
-		with rules_of_the_json(*self.SETTINGS_RULES):
+		with rules_of_the_json(self.SETTINGS_RULES, get_settings_json()):
 			frappe.set_user(USER)
 			with self.assertRaises(frappe.PermissionError):
 				http(self.READ, doctype="Webshop Settings", field="google_feed_token")
 
 	def test_a_desk_account_still_does(self):
-		with rules_of_the_json(*self.SETTINGS_RULES):
+		with rules_of_the_json(self.SETTINGS_RULES, get_settings_json()):
 			frappe.set_user(STOCK_USER)
 			http(self.READ, doctype="Webshop Settings", field="enabled")
 
 	def test_the_shop_renders_for_a_customer_and_a_guest(self):
-		with rules_of_the_json(*self.SETTINGS_RULES):
+		with rules_of_the_json(self.SETTINGS_RULES, get_settings_json()):
 			for user in (USER, "Guest"):
 				frappe.set_user(user)
 				for path in ("/all-products", "/shop-by-category", "/cart"):
@@ -991,7 +996,7 @@ class TestScripts(FrappeTestCase):
 			render(element(), {json.dumps(nodes)}, 0);
 			console.log(JSON.stringify(global.printed));
 			""",
-			form=app_file("webshop/doctype/webshop_settings/webshop_settings.js"),
+			form=app_file("public/js/override/webshop_settings.js"),
 		)
 		self.assertNotIn('\\" onload=\\"', printed)
 		self.assertNotIn("<img", printed)
