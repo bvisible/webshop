@@ -37,7 +37,8 @@ frappe.listview_settings["Website Item"] = {
 			}
 
 			frappe.call({
-				method: 'webshop.webshop.multi_warehouse.sources.get_configured_sources',
+				//// Neoffice — this app's own method: Commera's answers no web call on a site where it sleeps.
+				method: 'webshop.webshop.doctype.website_item.website_item.get_configured_sources',
 				callback: function(r) {
 					const sources = (r.message || []);
 					if (!sources.length) {
@@ -76,7 +77,8 @@ frappe.listview_settings["Website Item"] = {
 						primary_action(values) {
 							dialog.hide();
 							frappe.call({
-								method: 'webshop.webshop.multi_warehouse.sources.bulk_set_item_source',
+								//// Neoffice — see get_configured_sources above.
+								method: 'webshop.webshop.doctype.website_item.website_item.bulk_set_item_source',
 								args: {
 									website_items: selected,
 									warehouse: values.warehouse,
