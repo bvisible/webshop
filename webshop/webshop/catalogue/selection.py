@@ -16,6 +16,7 @@ import json
 import frappe
 
 from webshop.webshop.product_data_engine.catalogue_scope import visible_item_filters
+from webshop.webshop.utils import spellings
 
 KEYS = ("item_groups", "brands", "items")
 MAX_ENTRIES = 300  # per list: a reseller who ticks more than that wants a category, not 300 names
@@ -220,11 +221,10 @@ def search(text):
 	text = (text or "").strip() if isinstance(text, str) else ""
 	if len(text) < SEARCH_MIN or len(text) > MAX_NAME:
 		return []
-	like = f"%{text}%"
 	rows = frappe.get_all(
 		"Website Item",
 		filters=scope(),
-		or_filters=[["web_item_name", "like", like], ["item_code", "like", like], ["brand", "like", like]],
+		or_filters=spellings.anywhere("Website Item", text, ("web_item_name", "item_code", "brand")),
 		fields=["item_code", "web_item_name", "brand"],
 		order_by="web_item_name asc",
 		limit=SEARCH_LIMIT,

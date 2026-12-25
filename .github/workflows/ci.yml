@@ -334,6 +334,8 @@ jobs:
           # //// the loyalty redemption factor that file tested left the order page (points are used at the checkout only).
           # //// Neoffice — the shop's hooks commit nothing in the middle of a sale (maintenance#3943), and a customer with an
           # //// address reads an empty cart (maintenance#4063): rows written as they are, on the settings of this site.
+          # //// Neoffice — a word typed is found in every spelling (25.12.2026): the rule is the theme's, a stand-in
+          # //// answers for it on this site.
           for m in \
             webshop.controllers.test_payment_handler \
             webshop.controllers.test_payment_mode_enabled \
@@ -364,6 +366,7 @@ jobs:
             webshop.webshop.tests.test_an_item_is_saved_while_commera_sleeps \
             webshop.webshop.tests.test_the_erp_works_without_commera \
             webshop.webshop.tests.test_shop_by_category \
+            webshop.webshop.tests.test_a_word_is_found_in_every_spelling \
             webshop.webshop.tests.test_item_group_page \
             webshop.webshop.tests.test_product_card \
             webshop.webshop.utils.test_promises \

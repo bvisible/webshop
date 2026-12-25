@@ -171,15 +171,16 @@ $(() => {
 		// Get the active tab
 		const activeTabIndex = $('.nav-tabs .nav-item .active').parent().index();
 		const activeTabContent = $('.tab-content .tab-pane.active');
+		//// Neoffice — « roesti » finds « Rösti »: the theme's rule where it is there, the name as typed without it
+		const found = window.neoffice?.spellings?.finder(searchTerm) || ((name) => name.toLowerCase().includes(searchTerm));
 		
 		// Filter cards in the active tab
 		activeTabContent.find('.category-card').each(function() {
 			//// Neoffice — read data-name, not the card's text: the card now also prints
 			//// how many products it holds, and searching "7" would have matched every
 			//// category with seven of them.
-			const cardTitle = (this.dataset.name || '').trim().toLowerCase();
-			
-			if (cardTitle.includes(searchTerm)) {
+			//// Neoffice — `found`, above: the name in every way it is written
+			if (found((this.dataset.name || '').trim())) {
 				$(this).removeClass('hidden-card');
 			} else {
 				$(this).addClass('hidden-card');

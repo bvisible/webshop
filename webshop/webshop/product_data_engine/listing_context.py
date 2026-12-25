@@ -10,6 +10,7 @@ from frappe.utils import cint
 
 from webshop.webshop.product_data_engine.filters import ProductFiltersBuilder
 from webshop.webshop.seo.meta import LISTING_PARAMETERS
+from webshop.webshop.utils import spellings
 
 
 def build_listing_context(context, title, locked_field_filters=None, listing_route="/all-products"):
@@ -40,6 +41,8 @@ def build_listing_context(context, title, locked_field_filters=None, listing_rou
 	context.parents = [{"name": _("Home"), "route": "/"}]
 	context.listing_route = listing_route
 	context.locked_field_filters = locked_field_filters or {}
+	# //// Neoffice — the box that narrows a facet finds a name in every way it is written (views.js)
+	context.spellings_script = spellings.page_script()
 
 	# //// (2026-09-24) the facets count inside the locked ones, and do not offer them
 	# //// (ProductFiltersBuilder.scope)

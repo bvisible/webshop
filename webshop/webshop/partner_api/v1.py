@@ -31,7 +31,7 @@ from webshop.webshop.partner_api import quantity
 from webshop.webshop.partner_api.access import ApiError
 from webshop.webshop.seo import availability as stock
 from webshop.webshop.shopping_cart.shop_rights import shop_rights
-from webshop.webshop.utils import customer_pricing
+from webshop.webshop.utils import customer_pricing, spellings
 
 PAGE_SIZE, PAGE_MAX = 50, 100
 MAX_LINES = 100
@@ -149,11 +149,7 @@ def list_products(access, args):
 	if args.get("modified_since"):
 		filters["modified"] = [">", since(args["modified_since"])]
 	needle = text(args, "search")
-	either = (
-		[["web_item_name", "like", f"%{needle}%"], ["item_code", "like", f"%{needle}%"], ["brand", "like", f"%{needle}%"]]
-		if needle
-		else None
-	)
+	either = spellings.anywhere("Website Item", needle, ("web_item_name", "item_code", "brand")) if needle else None
 	total = frappe.get_all("Website Item", filters=filters, or_filters=either, fields=["count(name) as total"])[0].total
 	found = frappe.get_all(
 		"Website Item",

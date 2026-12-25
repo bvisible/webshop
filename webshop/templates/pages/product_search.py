@@ -12,7 +12,7 @@ from webshop.webshop.doctype.override_doctype.item_group import get_item_for_lis
 from webshop.webshop.shopping_cart.product_info import set_product_info_for_website
 # //// Neoffice — see MAX_PAGE_LENGTH.
 from webshop.webshop.doctype.website_item.website_item import catalogue_is_closed
-from webshop.webshop.utils import throttle
+from webshop.webshop.utils import spellings, throttle
 
 no_cache = 1
 
@@ -21,6 +21,8 @@ no_cache = 1
 # //// turned away. The dropdown counts twice per call (search calls product_search), so 240 is 120 searches a
 # //// minute: a person typing is far below.
 MAX_PAGE_LENGTH = 100
+# //// Neoffice — the columns the two searches below read, the two names first
+SEARCHED = ("web_item_name", "item_name", "item_code", "brand", "item_group", "description", "web_long_description")
 
 
 # //// Neoffice — _ imported for the page title (9953f79418, 2026-08-26).
@@ -95,8 +97,13 @@ def get_product_data(search=None, start=0, limit=12):
 					or brand like %(search)s
 					or item_group like %(search)s
 					or description like %(search)s
-					or web_long_description like %(search)s)"""
-			search_params = {"search": "%" + cstr(search) + "%"}
+					or web_long_description like %(search)s
+					or name in %(otherwise)s)"""
+			# //// Neoffice — `otherwise`: the products that write the text another way (utils/spellings.py)
+			search_params = {
+				"search": "%" + cstr(search) + "%",
+				"otherwise": spellings.written_otherwise("Website Item", cstr(search), SEARCHED) or ("",),
+			}
 	else:
 		search_params = {}
 
@@ -181,7 +188,8 @@ def product_search(query: str | None, limit: int = 10, fuzzy_search: bool = True
 			web_long_description as website_description,
 			website_warehouse, ranking,
 			CASE
-				WHEN web_item_name LIKE %(search)s THEN 1
+				-- //// Neoffice — a name written another way than it is typed is the name all the same (utils/spellings.py)
+				WHEN web_item_name LIKE %(search)s OR name IN %(named)s THEN 1
 				WHEN item_name LIKE %(search)s THEN 2
 				WHEN item_code LIKE %(search)s THEN 3
 				WHEN brand LIKE %(search)s THEN 4
@@ -202,6 +210,8 @@ def product_search(query: str | None, limit: int = 10, fuzzy_search: bool = True
 			OR item_group LIKE %(search)s
 			OR description LIKE %(search)s
 			OR web_long_description LIKE %(search)s
+			-- //// Neoffice — written another way than it is typed (utils/spellings.py)
+			OR name IN %(otherwise)s
 		)
 		ORDER BY match_priority ASC, ranking DESC, modified DESC
 		LIMIT %(limit)s
@@ -210,6 +220,9 @@ def product_search(query: str | None, limit: int = 10, fuzzy_search: bool = True
 	# //// Neoffice — the ordering is done by SQL now (see above).
 	results = frappe.db.sql(sql_query, {
 		"search": search_pattern,
+		# //// Neoffice — the products that write the text another way, in their name and anywhere
+		"named": spellings.written_otherwise("Website Item", query, SEARCHED[:2]) or ("",),
+		"otherwise": spellings.written_otherwise("Website Item", query, SEARCHED) or ("",),
 		"limit": min(max(cint(limit), 0), MAX_PAGE_LENGTH)  # //// Neoffice — see MAX_PAGE_LENGTH
 	}, as_dict=1)
 
@@ -250,7 +263,9 @@ def get_category_suggestions(query: str | None = None):
 	# //// 2026-09-05, FT._LIST on every bench). This is the branch that always ran.
 	categories = frappe.db.get_all(
 		"Item Group",
-		filters={"name": ["like", "%{0}%".format(query)], "show_in_website": 1},
+		# //// Neoffice — the name in every way it is written (utils/spellings.py)
+		filters={"show_in_website": 1},
+		or_filters=spellings.anywhere("Item Group", str(query), ("name",)),
 		fields=["name", "route"],
 	)
 	search_results["results"] = categories

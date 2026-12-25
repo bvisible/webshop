@@ -76,6 +76,10 @@ class WebshopItemGroup(ItemGroup, WebsiteGenerator):
 		from webshop.webshop.product_data_engine.listing_context import quick_order_url
 
 		context.quick_order_url = quick_order_url()
+		# //// Neoffice — the box that narrows a facet finds a name in every way it is written (views.js)
+		from webshop.webshop.utils import spellings
+
+		context.spellings_script = spellings.page_script()
 		# //// Neoffice — a reseller starts a catalogue from this category (reseller catalogue lot 5b)
 		from webshop.webshop.product_data_engine.listing_context import catalogue_url
 

@@ -24,6 +24,8 @@
 {% endblock header %}
 
 {% block script %}
+{# //// Neoffice — the theme's rule of the other spellings, read by views.js; absent without the theme #}
+{% if spellings_script %}<script defer src="{{ spellings_script }}"></script>{% endif %}
 <script type="text/javascript" src="/all-products/index.js"></script>
 {% endblock %}
 

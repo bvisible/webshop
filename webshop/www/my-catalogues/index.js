@@ -134,10 +134,12 @@
 
 	function checkList(container, entries, set, filterNode) {
 		const render = () => {
+			// « roesti » finds « Rösti »: the theme's rule where it is there, the name as typed without it
 			const needle = (filterNode.value || "").trim().toLowerCase();
+			const found = window.neoffice?.spellings?.finder(needle) || ((name) => name.toLowerCase().includes(needle));
 			container.textContent = "";
 			entries.forEach((entry) => {
-				if (needle && entry.name.toLowerCase().indexOf(needle) === -1) return;
+				if (needle && !found(entry.name)) return;
 				const label = el("label", null, "d-flex align-items-center mb-1");
 				label.style.paddingLeft = (entry.depth || 0) * 1.25 + "rem";
 				const box = document.createElement("input");

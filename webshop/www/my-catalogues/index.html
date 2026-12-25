@@ -9,6 +9,7 @@
 {% block page_content %}
 <div class="wsp-catalogues" id="wsp-catalogues">
 	<script type="application/json" id="wsp-catalogues-config">{{ config | json }}</script>
+	{% if spellings_script %}<script src="{{ spellings_script }}"></script>{% endif %}
 	<p class="text-muted">{{ config.labels.lead }}</p>
 	<div class="alert alert-warning d-none" id="wsp-cat-brand-needed" role="alert">
 		{{ config.labels.brand_needed }} <a href="/my-brand">{{ config.labels.brand_link }}</a>

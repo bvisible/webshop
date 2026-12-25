@@ -10,6 +10,8 @@ A failure of the translation layer costs the translation, never the page.
 
 import frappe
 
+from webshop.webshop.utils import spellings
+
 
 def _engine():
 	try:
@@ -384,8 +386,8 @@ def translated_names(doctype, fieldnames, language, word):
 				"row_name": "",
 				"fieldname": ["in", list(fieldnames)],
 				"status": ["in", list(visible)],
-				"text": ["like", f"%{word}%"],
 			},
+			or_filters=spellings.anywhere("Content Translation", word, ("text",)),
 			pluck="ref_name",
 			limit_page_length=50,
 		)
