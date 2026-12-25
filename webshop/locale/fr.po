@@ -12014,3 +12014,22 @@ msgstr "Écriture de journal de la carte cadeau"
 #, python-brace-format
 msgid "+ {0} more"
 msgstr "+ {0} autres"
+
+#: webshop/webshop/catalogue/merged_customers.py:69
+msgid "A partner API key is in use"
+msgstr "Une clé d'API partenaires est en service"
+
+#: webshop/webshop/catalogue/merged_customers.py:66
+#, python-brace-format
+msgid "The key of {0} for the partner API is in use, and after the merge it would read the prices and the orders of {1}. Warn the person who uses it, suspend the access of {0}, then merge again."
+msgstr "La clé de {0} pour l'API partenaires est en service, et après la fusion elle lirait les prix et les commandes de {1}. Prévenez la personne qui l'utilise, suspendez l'accès de {0}, puis fusionnez à nouveau."
+
+#: webshop/webshop/catalogue/merged_customers.py:76
+#, python-brace-format
+msgid "{0} and {1} each had a brand for their catalogues: the brand and the margins of {1} stay."
+msgstr "{0} et {1} avaient chacun une marque pour leurs catalogues : la marque et les marges de {1} restent."
+
+#: webshop/webshop/catalogue/merged_customers.py:75
+#, python-brace-format
+msgid "{0} and {1} each had an access to the partner API: the access of {1} stays as it is."
+msgstr "{0} et {1} avaient chacun un accès à l'API partenaires : l'accès de {1} reste tel quel."
