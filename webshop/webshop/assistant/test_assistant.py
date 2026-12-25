@@ -487,6 +487,32 @@ class TestAssistant(FrappeTestCase):
 		# the SMTP error was swallowed: nothing queued for the browser to pop up
 		self.assertEqual(frappe.local.message_log, [])
 
+	def test_a_ticket_says_it_comes_from_the_portal_to_both_helpdesks(self):
+		"""Helpdesk 15 reads the check, Helpdesk 16.4 the source; each ignores the other's key without a word."""
+		from unittest.mock import patch
+
+		from webshop.webshop.assistant import escalation
+
+		class Asked(Exception):
+			pass
+
+		real = frappe.get_doc
+
+		def get_doc(*args, **kwargs):
+			if args and isinstance(args[0], dict) and args[0].get("doctype") == "HD Ticket":
+				raise Asked(args[0])
+			return real(*args, **kwargs)
+
+		ctx = self.customer_context()
+		with (
+			patch("frappe.db.exists", return_value=True),
+			patch("frappe.get_doc", get_doc),
+			self.assertRaises(Asked) as asked,
+		):
+			escalation.create_support_ticket(ctx, "Broken mouse", "It came broken", USER)
+		values = asked.exception.args[0]
+		self.assertEqual((values["via_customer_portal"], values["source"]), (1, "Portal"))
+
 	def test_leave_message_reaches_the_team_without_the_model(self):
 		from webshop.webshop.assistant import escalation
 
