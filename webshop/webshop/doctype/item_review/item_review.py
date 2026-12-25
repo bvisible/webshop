@@ -209,6 +209,12 @@ def get_customer(silent=False):
 				customer = link.link_name
 				break
 
+	# //// Neoffice — a buyer taken off that customer's portal users wrote reviews in its name, with its « verified
+	# //// purchase »: the contact still names it. See is_taken_off() of cart.py.
+	from webshop.webshop.shopping_cart.cart import get_own_customer
+
+	customer = get_own_customer(customer, frappe.session.user)
+
 	if customer:
 		return frappe.db.get_value("Customer", customer)
 	elif silent:
