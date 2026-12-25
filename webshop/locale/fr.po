@@ -12033,3 +12033,8 @@ msgstr "{0} et {1} avaient chacun une marque pour leurs catalogues : la marque 
 #, python-brace-format
 msgid "{0} and {1} each had an access to the partner API: the access of {1} stays as it is."
 msgstr "{0} et {1} avaient chacun un accès à l'API partenaires : l'accès de {1} reste tel quel."
+
+#: webshop/webshop/shopping_cart/gift_card_sale.py:232
+#, python-brace-format
+msgid "Given back: the invoice {0} amended from the cancelled sale {1} holds this gift card now."
+msgstr "Restituée : la facture {0}, rectifiée à partir de la vente annulée {1}, détient désormais cette carte cadeau."
