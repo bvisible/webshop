@@ -39,10 +39,14 @@ class TestUsedItems(FrappeTestCase):
 		super().setUpClass()
 		cls.suffix = frappe.generate_hash(length=5).upper()
 		# a shop without a price list prices nothing (the CI site starts bare)
-		cls.snapshot = snapshot_webshop_settings(("enabled", "show_price", "price_list", "company"))
+		cls.snapshot = snapshot_webshop_settings(
+			("enabled", "show_price", "price_list", "company", "enable_field_filters")
+		)
 		settings = frappe.get_single("Webshop Settings")
 		settings.enabled = 1
 		settings.show_price = 1
+		# the facets of the listing are read below: off, the shop builds none (the site of Frappe 16 starts without)
+		settings.enable_field_filters = 1
 		if not settings.price_list:
 			settings.price_list = selling_price_list()
 		if not settings.company:

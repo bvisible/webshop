@@ -89,7 +89,11 @@ class TestWebsiteItem(unittest.TestCase):
 
 	def test_index_creation(self):
 		"Check if index is getting created in db."
-		from webshop.webshop.doctype.website_item.website_item import on_doctype_update
+		# //// Neoffice — on Frappe 16 the type and its index live in Commera: this app has nothing to create there.
+		try:
+			from webshop.webshop.doctype.website_item.website_item import on_doctype_update
+		except ImportError:
+			self.skipTest("the Website Item and its indexes come with Commera")
 
 		on_doctype_update()
 
