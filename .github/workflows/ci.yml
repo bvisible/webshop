@@ -338,6 +338,7 @@ jobs:
           # //// answers for it on this site.
           for m in \
             webshop.controllers.test_payment_handler \
+            webshop.controllers.test_captured_money_takes_no_discount \
             webshop.controllers.test_payment_mode_enabled \
             webshop.webshop.doctype.item_review.test_item_review \
             webshop.webshop.doctype.website_item.test_neoffice_auto_recommendations \
