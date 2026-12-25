@@ -804,7 +804,10 @@ class PaymentHandler:
 
         from erpnext.accounts.doctype.payment_entry.payment_entry import get_payment_entry
 
-        entry = get_payment_entry("Sales Invoice", invoice.name)
+        # //// Neoffice — past any early payment discount: the buyer paid the whole price, ERPNext took the
+        # //// discount off what is written, or refused the entry of a company without a discount account
+        # //// (neoffice-maintenance#3945). The entry's own reference date is today's, below.
+        entry = get_payment_entry("Sales Invoice", invoice.name, reference_date="9999-12-31")
         entry.paid_to = gateway_account.payment_account
         if mode_of_payment:
             entry.mode_of_payment = mode_of_payment
