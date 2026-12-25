@@ -124,6 +124,17 @@ def _cart_settings():
 	return public_settings(settings) if called_over_http(CART_METHOD) else settings
 
 
+# //// Neoffice — added, see get_cart_quotation (maintenance#4063)
+def _show_the_address_on_an_unsaved_cart(quotation, address):
+	"""Put the customer's address on a cart that exists in memory only, where it has none. Nothing is written."""
+	if not quotation.get("customer_address"):
+		quotation.customer_address = address.name
+		quotation.address_display = address.get("display")
+	if not quotation.get("shipping_address_name"):
+		quotation.shipping_address_name = address.name
+		quotation.shipping_address = address.get("display")
+
+
 @frappe.whitelist(allow_guest=True)
 def get_cart_quotation(doc=None):
 	party = get_party()
@@ -205,6 +216,13 @@ def get_cart_quotation(doc=None):
 			set_cart_count(doc)
 
 	addresses = get_address_docs(party=party)
+	# //// Neoffice — a cart that is not saved yet (a customer back after an order, or who emptied the cart) takes the
+	# //// address in memory only (maintenance#4063). update_cart_address reads the cart again and saves it: a cart with no
+	# //// line, which our on_update hook deletes at once, so that the save failed and the empty cart of every customer
+	# //// with an address answered 417 on each page. Upstream calls it for an unsaved cart too, and keeps an empty
+	# //// Quotation. The address is written with the first item, when this runs on the saved cart.
+	if doc and addresses and doc.is_new():
+		_show_the_address_on_an_unsaved_cart(doc, addresses[0])
 	# //// Neoffice — upstream: `if not doc.customer_address and addresses:`. doc can now
 	# //// legitimately be None (guest with no cart yet), and this ran before any check.
 	if doc and not doc.customer_address and addresses:
@@ -1525,6 +1543,11 @@ def update_cart(
 		qty = int(qty)
 	except (TypeError, ValueError):
 		frappe.throw(_("Quantity must be a valid number"))
+
+	# //// Neoffice — 0 takes the line out, a quantity below it means nothing (maintenance#4063): upstream saves the line at
+	# //// -2 as long as the cart's total stays positive, and the other lines are then sold for less.
+	if qty < 0:
+		frappe.throw(_("Quantity must be greater than zero"))
 
 	_refuse_unpublished_item(item_code, qty)  # //// Neoffice — see the function
 
