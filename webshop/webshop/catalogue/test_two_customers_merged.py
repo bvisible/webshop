@@ -32,7 +32,7 @@ class TestTwoCustomersMerged(FrappeTestCase):
 		self.going, self.kept = f"{PREFIX} Merge Going {tag}", f"{PREFIX} Merge Kept {tag}"
 		for name in (self.going, self.kept):
 			self.make_customer(name)
-		frappe.message_log = []
+		frappe.clear_messages()
 
 	def make_customer(self, name):
 		customer = frappe.get_doc(
