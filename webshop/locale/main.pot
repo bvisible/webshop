@@ -13013,3 +13013,22 @@ msgstr ""
 #: webshop/patches/add_gift_card_payment_fields_to_sales_order.py:25
 msgid "Gift Card Journal Entry"
 msgstr ""
+
+#: webshop/webshop/catalogue/merged_customers.py:66
+#, python-brace-format
+msgid "The key of {0} for the partner API is in use, and after the merge it would read the prices and the orders of {1}. Warn the person who uses it, suspend the access of {0}, then merge again."
+msgstr ""
+
+#: webshop/webshop/catalogue/merged_customers.py:69
+msgid "A partner API key is in use"
+msgstr ""
+
+#: webshop/webshop/catalogue/merged_customers.py:75
+#, python-brace-format
+msgid "{0} and {1} each had an access to the partner API: the access of {1} stays as it is."
+msgstr ""
+
+#: webshop/webshop/catalogue/merged_customers.py:76
+#, python-brace-format
+msgid "{0} and {1} each had a brand for their catalogues: the brand and the margins of {1} stay."
+msgstr ""

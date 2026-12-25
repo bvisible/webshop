@@ -257,6 +257,13 @@ doc_events = {
 			"webshop.webshop.crud_events.item.unpublish_website_item.execute",
 		],
 	},
+	# //// Neoffice — two customers merged keep one brand and one access to the partner API (catalogue/merged_customers.py)
+	"Customer": {
+		"before_rename": "webshop.webshop.catalogue.merged_customers.set_records_aside",
+		"after_rename": "webshop.webshop.catalogue.merged_customers.join_records",
+	},
+	# //// Neoffice — an access to the partner API goes on without a deleted buyer (catalogue/merged_customers.py)
+	"User": {"after_delete": "webshop.webshop.catalogue.merged_customers.forget_buyer"},
 	"Product Bundle": {
 		"on_update": [
 			"webshop.webshop.crud_events.product_bundle.invalidate_bundle_cache.execute",
