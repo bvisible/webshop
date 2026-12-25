@@ -32,7 +32,6 @@ class TestTwoCustomersMerged(FrappeTestCase):
 		self.going, self.kept = f"{PREFIX} Merge Going {tag}", f"{PREFIX} Merge Kept {tag}"
 		for name in (self.going, self.kept):
 			self.make_customer(name)
-		frappe.clear_messages()
 
 	def make_customer(self, name):
 		customer = frappe.get_doc(
@@ -60,8 +59,10 @@ class TestTwoCustomersMerged(FrappeTestCase):
 		return frappe.get_doc(doc).insert(ignore_permissions=True)
 
 	def merge(self):
-		with as_role("sales_manager"):
+		"""Returns what the desk is told. Heard as it is said: what another app does further in the merge may empty the messages."""
+		with as_role("sales_manager"), mock.patch.object(frappe, "msgprint", wraps=frappe.msgprint) as told:
 			frappe.rename_doc("Customer", self.going, self.kept, merge=True)
+		return str(told.call_args_list)
 
 	def records(self, doctype, *fields):
 		either = ["in", [self.going, self.kept]]
@@ -95,12 +96,12 @@ class TestTwoCustomersMerged(FrappeTestCase):
 		self.make_access(self.kept)
 		kept = self.what_the_access_opens()
 
-		self.merge()
+		told = self.merge()
 
 		self.assertEqual(self.records(ACCESS), ((self.kept, self.kept),))
 		self.assertEqual(self.what_the_access_opens(), kept)
 		self.assertFalse(frappe.db.exists(ACCESS, self.going))
-		self.assertIn("stays as it is", str(frappe.message_log))
+		self.assertIn("stays as it is", told)
 
 	def test_the_only_access_of_the_two_refuses_too_while_its_key_is_in_use(self):
 		self.make_access(self.going)
@@ -142,14 +143,14 @@ class TestTwoCustomersMerged(FrappeTestCase):
 		self.make_brand(self.going, "Going brand", 10)
 		self.make_brand(self.kept, "Kept brand", 40)
 
-		self.merge()
+		told = self.merge()
 
 		self.assertEqual(
 			self.records(PROFILE, "brand_name", "default_markup_percent"),
 			((self.kept, self.kept, "Kept brand", 40.0),),
 		)
 		self.assertFalse(frappe.db.exists(PROFILE, self.going))
-		self.assertIn("Kept", str(frappe.message_log))
+		self.assertIn("Kept", told)
 
 	def test_the_logo_of_the_other_brand_is_kept_and_is_not_the_one_shown(self):
 		logos = {}
