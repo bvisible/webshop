@@ -4305,8 +4305,8 @@ def remove_quotation_loyalty_points(doc, method=None):
 				"""DELETE FROM `tabLoyalty Point Entry` WHERE name = %s""",
 				entry.name
 			)
-		frappe.db.commit()
-		
+		# //// Neoffice — no commit here (maintenance#3943): this runs while the cart is deleted or cancelled, and a commit
+		# //// gave the points back even when that was then refused.
 		return True
 	
 	return False
@@ -4453,30 +4453,15 @@ def create_gift_cards_from_invoice(doc, method=None):
 							SET `owner` = %s, `modified_by` = %s
 							WHERE name = %s
 						""", (user, user, gift_card.name))
-						frappe.db.commit()
+					# //// Neoffice — no commit here (maintenance#3943): this runs inside the submit of the invoice or of its payment, and
+					# //// a commit kept half of it, and the card, when anything after it failed.
 					
 					# Send notification if configured
+					# //// Neoffice — the e-mail leaves once the sale is committed (maintenance#3943): this fork's sendmail sends
+					# //// at once and commits, so the buyer received the code of a card whose sale could still be refused.
 					webshop_settings = frappe.get_doc("Webshop Settings")
 					if webshop_settings.gift_card_notification and user_email:
-						try:
-							notification = frappe.get_doc("Notification", webshop_settings.gift_card_notification)
-							if notification:
-								# Send notification
-								from frappe.core.doctype.communication.email import _make
-								_make(
-									doctype=gift_card.doctype,
-									name=gift_card.name,
-									subject=notification.subject,
-									content=frappe.render_template(notification.message, {"doc": gift_card}),
-									recipients=[user_email],
-									send_email=True,
-									communication_medium="Email",
-									sender=notification.sender_email,
-									sender_full_name=notification.sender
-								)
-
-						except Exception as e:
-							frappe.log_error("Gift Card - Notification Error", f"Error sending notification: {str(e)}")
+						_queue_the_gift_card(gift_card.name, webshop_settings.gift_card_notification, user_email)
 					
 				except Exception as e:
 					frappe.log_error("Gift Card - Error creation",f"Error creating Gift Card: {str(e)}\nData: {gift_card.as_dict() if 'gift_card' in locals() else 'Not created'}")
@@ -4496,6 +4481,48 @@ def create_gift_cards_from_invoice(doc, method=None):
 	except Exception as e:
 		frappe.log_error("Gift Card - General error",f"General error creating Gift Card: {str(e)}")
 		raise
+
+# //// Neoffice — added (maintenance#3943), see create_gift_cards_from_invoice
+def _queue_the_gift_card(card_name, notification, recipient):
+	"""Queue the e-mail that gives the buyer their new gift card, for after the commit of its sale."""
+	try:
+		frappe.enqueue(
+			"webshop.webshop.shopping_cart.cart.send_new_gift_card",
+			queue="short",
+			enqueue_after_commit=True,
+			card_name=card_name,
+			notification=notification,
+			recipient=recipient,
+			lang=frappe.local.lang,
+		)
+	except Exception:
+		frappe.log_error("Gift Card - Notification not queued", frappe.get_traceback())
+
+
+# //// Neoffice — added (maintenance#3943): the e-mail as create_gift_cards_from_invoice sent it, in the language of the sale
+def send_new_gift_card(card_name, notification, recipient, lang=None):
+	"""Background job: the e-mail that gives the buyer their new gift card."""
+	from frappe.core.doctype.communication.email import _make
+
+	if lang:
+		frappe.local.lang = lang
+	try:
+		gift_card = frappe.get_doc("Coupon Code", card_name)
+		notification = frappe.get_doc("Notification", notification)
+		_make(
+			doctype=gift_card.doctype,
+			name=gift_card.name,
+			subject=notification.subject,
+			content=frappe.render_template(notification.message, {"doc": gift_card}),
+			recipients=[recipient],
+			send_email=True,
+			communication_medium="Email",
+			sender=notification.sender_email,
+			sender_full_name=notification.sender,
+		)
+	except Exception:
+		frappe.log_error("Gift Card - Notification Error", frappe.get_traceback())
+
 
 def check_gift_cards_from_payment(doc, method=None):
 	"""Checks payment-related invoices and creates gift cards if necessary"""

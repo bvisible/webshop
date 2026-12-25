@@ -73,8 +73,9 @@ def update_quotation_loyalty_points(invoice):
                     # Update the quotation with the Loyalty Point Entry of the invoice
                     quotation = frappe.get_doc("Quotation", quotation_name)
                     if quotation.docstatus == 1:
+                        # No commit here (maintenance#3943): this runs inside the invoice's submit, and a commit kept the
+                        # half submitted invoice when anything after it failed.
                         frappe.db.set_value("Quotation", quotation_name, "loyalty_point_entry", loyalty_entries[0].name)
-                        frappe.db.commit()
 
     except Exception as e:
         frappe.log_error("Error updating loyalty points in quotation", e)
@@ -130,8 +131,9 @@ def handle_loyalty_points(invoice, sales_order):
             invoice.loyalty_redemption_account = loyalty_program_details.expense_account
             invoice.loyalty_redemption_cost_center = loyalty_program_details.cost_center
 
+            # No commit here (maintenance#3943): the points held by the cart are given up with the invoice that takes them
+            # over, or not at all. A commit gave them back to the customer when the invoice was then refused.
             frappe.db.sql("""DELETE FROM `tabLoyalty Point Entry` WHERE name = %s""", quotation.loyalty_point_entry)
-            frappe.db.commit()
             quotation.loyalty_point_entry = None
 	
             # Remove loyalty points from quotation
