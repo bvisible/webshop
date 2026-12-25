@@ -9,6 +9,7 @@ from webshop.webshop.product_data_engine.brand_pages import (
     brand_link,
     brand_page_routes,
 )
+from webshop.webshop.utils import spellings
 
 
 def kinds() -> dict:
@@ -98,7 +99,8 @@ def brand_names(values: list) -> dict:
 def search_categories(text: str, website_profile: str | None = None) -> list:
     groups = frappe.get_all(
         "Item Group",
-        filters={"show_in_website": 1, "item_group_name": ("like", f"%{text}%")},
+        filters={"show_in_website": 1},
+        or_filters=spellings.anywhere("Item Group", text, ("item_group_name",)),
         fields=["name", "item_group_name", "parent_item_group"],
         order_by="item_group_name",
         limit=8,
@@ -123,11 +125,12 @@ def search_categories(text: str, website_profile: str | None = None) -> list:
 
 
 def search_products(text: str, website_profile: str | None = None) -> list:
-    like = f"%{text}%"
     products = frappe.get_all(
         "Website Item",
         filters={"published": 1},
-        or_filters={"web_item_name": ("like", like), "item_code": ("like", like)},
+        or_filters=spellings.anywhere(
+            "Website Item", text, ("web_item_name", "item_code")
+        ),
         fields=["name", "web_item_name"],
         order_by="web_item_name",
         limit=8,
@@ -140,7 +143,7 @@ def search_products(text: str, website_profile: str | None = None) -> list:
 def search_brands(text: str, website_profile: str | None = None) -> list:
     brands = frappe.get_all(
         "Brand",
-        filters={"name": ("like", f"%{text}%")},
+        or_filters=spellings.anywhere("Brand", text, ("name",)),
         pluck="name",
         order_by="name",
         limit=8,

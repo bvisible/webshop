@@ -27,6 +27,8 @@
 		"No result found for \"{0}\". Try another search.": {{ _('No result found for "{0}". Try another search.')|json }}
 	};
 </script>
+{# //// Neoffice — the theme's rule of the other spellings, read by index.js; absent without the theme #}
+{% if spellings_script %}<script type="text/javascript" src="{{ spellings_script }}"></script>{% endif %}
 <script type="text/javascript" src="/shop-by-category/index.js"></script>
 {% endblock %}
 

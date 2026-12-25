@@ -37,6 +37,7 @@ from webshop.webshop.shopping_cart.cart import (
 )
 # //// Neoffice — added shop_rights import (b4264ff0b8 "fix(cart): shop_rights hands the session back as it was — set_user rewrote it, and login runs the block"): _save_on_behalf now goes through the shared shop_rights() context manager instead of its own set_user pair
 from webshop.webshop.shopping_cart.shop_rights import shop_rights
+from webshop.webshop.utils import spellings
 from webshop.webshop.utils.product import get_web_items_qty_in_stock
 from webshop.webshop.variant_selector.item_variants_cache import ItemVariantsCacheManager
 
@@ -272,7 +273,12 @@ def search_references(query, limit=SEARCH_LIMIT):
 	rows = frappe.get_all(
 		"Website Item",
 		filters=filters,
-		or_filters=[["item_code", "like", like], ["web_item_name", "like", like], ["item_name", "like", like]],
+		or_filters=[
+			["item_code", "like", like],
+			["web_item_name", "like", like],
+			["item_name", "like", like],
+			["name", "in", spellings.written_otherwise("Website Item", query, ("web_item_name", "item_name")) or [""]],
+		],
 		fields=WEBSITE_ITEM_FIELDS,
 		order_by="web_item_name asc",
 		limit_page_length=limit,

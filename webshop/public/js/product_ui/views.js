@@ -1887,16 +1887,20 @@ webshop.ProductView =  class {
 			} else {
 				// First, hide all items
 				$filter_options.find('.filter-lookup-wrapper').hide();
+				//// Neoffice — « mueller » finds « Müller »: the theme's rule where it is there, the text as typed without it
+				const found = window.neoffice?.spellings?.finder(keyword)
+					|| ((...texts) => texts.some((text) => text.toLowerCase().includes(keyword)));
 				
 				// Then show items that match the search
 				$filter_options.find('.filter-lookup-wrapper').each((i, el) => {
 					const $el = $(el);
-					const value = ($el.data('value') || '').toLowerCase();
+					//// Neoffice — as they are written: `found` reads them without regard to the case
+					const value = String($el.data('value') || '');
 					//// Neoffice — the visitor types what they read: the facet's translated label (data-label, lot 14)
 					//// matches as well as the stored name.
-					const label = ($el.attr('data-label') || '').toLowerCase();
+					const label = $el.attr('data-label') || '';
 					
-					if (value.includes(keyword) || label.includes(keyword)) {
+					if (found(value, label)) {
 						// Show this element
 						$el.show();
 						

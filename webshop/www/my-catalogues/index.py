@@ -10,6 +10,7 @@ import frappe
 from frappe import _
 
 from webshop.webshop.catalogue import access
+from webshop.webshop.utils import spellings
 
 no_cache = 1
 PAGE_ROUTE = "/my-catalogues"
@@ -191,4 +192,5 @@ def get_context(context):
 	if not access.is_offered():
 		raise frappe.PermissionError(_("The reseller catalogue is not available for your account."))
 	context.config = {"labels": labels()}
+	context.spellings_script = spellings.page_script()
 	return context

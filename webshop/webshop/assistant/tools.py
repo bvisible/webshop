@@ -17,7 +17,7 @@ import frappe
 from frappe import _
 from frappe.utils import cint, escape_html, flt, fmt_money, get_url, now_datetime, strip_html
 
-from webshop.webshop.utils import store_hours
+from webshop.webshop.utils import spellings, store_hours
 
 PRODUCT_LIMIT = 8
 DOCUMENT_LIMIT = 10
@@ -216,14 +216,14 @@ def search_products(args, ctx):
 	limit = min(cint(args.get("limit")) or 5, PRODUCT_LIMIT)
 	if len(query) < 2:
 		return {"products": [], "note": _("Il faut au moins deux caractères pour chercher.")}
-	like = f"%{query}%"
-	or_filters = [[f, "like", like] for f in ("web_item_name", "item_code", "short_description", "description", "item_group", "brand")]
-	rows = _published_items(or_filters=or_filters)
+	fields = ("web_item_name", "item_code", "short_description", "description", "item_group", "brand")
+	rows = _published_items(or_filters=spellings.anywhere("Website Item", query, fields))
 	if not rows:
 		words = [w for w in query.split() if len(w) >= 3]
 		seen = {}
 		for word in words:
-			for r in _published_items(or_filters=[[f, "like", f"%{word}%"] for f in ("web_item_name", "short_description", "description", "brand")]):
+			fields = ("web_item_name", "short_description", "description", "brand")
+			for r in _published_items(or_filters=spellings.anywhere("Website Item", word, fields)):
 				seen.setdefault(r.name, [r, 0])
 				seen[r.name][1] += 1
 		rows = [r for r, _count in sorted(seen.values(), key=lambda x: -x[1])]
@@ -247,7 +247,7 @@ def get_product(args, ctx):
 	if not rows:
 		rows = _published_items(filters={"route": ref.strip("/")}, limit=1)
 	if not rows:
-		rows = _published_items(or_filters=[["web_item_name", "like", f"%{ref}%"]], limit=1)
+		rows = _published_items(or_filters=spellings.anywhere("Website Item", ref, ("web_item_name",)), limit=1)
 	if not rows:
 		return {"error": _("Aucun article publié ne correspond à « {0} ».").format(ref)}
 	return {"product": _product_card(rows[0], ctx, with_details=True)}

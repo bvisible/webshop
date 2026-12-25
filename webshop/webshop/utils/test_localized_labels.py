@@ -238,7 +238,7 @@ class TestTheCatalogueSearchesAndNamesWhatTheVisitorReads(unittest.TestCase):
 	def test_the_facet_lookup_box_matches_the_translated_label_as_well_as_the_name(self):
 		script = (APP / "public" / "js" / "product_ui" / "views.js").read_text(encoding="utf-8")
 		self.assertRegex(script, r"\$el\.attr\('data-label'\)")
-		self.assertRegex(script, r"value\.includes\(keyword\)\s*\|\|\s*label\.includes\(keyword\)")
+		self.assertRegex(script, r"if \(found\(value, label\)\)")
 
 	def test_the_active_filter_chips_say_the_facet_s_label_first(self):
 		script = (APP / "public" / "js" / "product_ui" / "views.js").read_text(encoding="utf-8")

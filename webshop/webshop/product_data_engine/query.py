@@ -13,6 +13,7 @@ from webshop.webshop.utils.product import get_non_stock_item_status
 # //// Neoffice — added imports: the loyalty message shown on a product card, and the
 # //// currency formatter that honours the shop's "hide currency symbol" setting
 # //// (6fea19b1fe, 2025-06-17; 0134ef756e, 2025-07-03).
+from webshop.webshop.utils import spellings  # //// Neoffice — added file, see its docstring
 from webshop.webshop.utils.loyalty_points import format_loyalty_points_message
 from webshop.webshop.utils.site_day import site_day  # //// Neoffice — added file, see its docstring
 from webshop.webshop.shopping_cart.cart import get_party
@@ -131,6 +132,8 @@ class ProductQuery:
 		# //// with each query's own table alias (a bare `item_code` is ambiguous next to Item Price)
 		self._search_words = []
 		self._search_fields = []
+		# //// Neoffice — by word, the products that write it another way (« roesti » for « Rösti »): utils/spellings.py
+		self._written_otherwise = {}
 		# Store search term for match priority ordering
 		self._search_term = None
 
@@ -452,6 +455,11 @@ class ProductQuery:
 			if translated:
 				alternatives.append(translated[0])
 				alternative_values.extend(translated[1])
+			# //// Neoffice — and so are the products that write the word another way
+			named = self._written_otherwise.get(word)
+			if named:
+				alternatives.append(f"{name_sql} IN ({', '.join(['%s'] * len(named))})")
+				alternative_values.extend(named)
 			conditions.append("(" + " OR ".join(alternatives) + ")")
 			values.extend(alternative_values)
 		return conditions, values
@@ -1040,6 +1048,9 @@ class ProductQuery:
 		# //// alias, and the price sort and the discount paths rendered neither.
 		self._search_words = words
 		self._search_fields = sorted(field for field in search_fields if _is_column("Website Item", field))
+		self._written_otherwise = {
+			word: spellings.written_otherwise("Website Item", word, self._search_fields) for word in words
+		}
 
 	def _get_match_priority_sql(self, table_alias=""):
 		"""Generate SQL CASE WHEN clause for search match priority.
@@ -1065,10 +1076,13 @@ class ProductQuery:
 
 		search_pattern = f"%{self._search_term}%"
 		prefix = f"{table_alias}." if table_alias else ""
-
+		# //// Neoffice — a name written another way than it is typed is the name all the same
+		named = spellings.written_otherwise("Website Item", self._search_term, ("web_item_name", "item_name"))
+		otherwise = f" OR {prefix}`name` IN ({', '.join(['%s'] * len(named))})" if named else ""
+		# //// Neoffice — `otherwise` ranks with the name as typed
 		case_sql = f"""
 			CASE
-				WHEN {prefix}`web_item_name` LIKE %s THEN 1
+				WHEN {prefix}`web_item_name` LIKE %s{otherwise} THEN 1
 				WHEN {prefix}`item_name` LIKE %s THEN 2
 				WHEN {prefix}`item_code` LIKE %s THEN 3
 				WHEN {prefix}`brand` LIKE %s THEN 4
@@ -1078,7 +1092,7 @@ class ProductQuery:
 				ELSE 8
 			END
 		"""
-		values = [search_pattern] * 7
+		values = [search_pattern, *named] + [search_pattern] * 6  # //// Neoffice — `named`, above
 		return case_sql, values
 
 	def build_price_filters(self, price_condition):

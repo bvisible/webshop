@@ -27,8 +27,11 @@ def get_context(context):
 	from webshop.webshop.multi_site import site_url
 	from webshop.webshop.seo.meta import catalogue_summary, summary_description
 	from webshop.webshop.seo.site import shop_name
+	from webshop.webshop.utils import spellings  # //// Neoffice — added file, see its docstring
 
 	context.canonical_url = site_url("shop-by-category")
+	# //// Neoffice — the search box finds a name in every way it is written (utils/spellings.py)
+	context.spellings_script = spellings.page_script()
 	_total, _brands = catalogue_summary()
 	if _total:
 		_name = shop_name()
