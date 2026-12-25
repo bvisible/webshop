@@ -166,11 +166,12 @@ class TestTheShopCommitsNothingInASale(FrappeTestCase):
 	def test_a_gift_card_is_made_with_its_sale_and_its_mail_waits_for_the_commit(self):
 		sale = self.a_paid_sale_of_a_gift_card()
 		with (
+			# first: on a new site it makes the account, and the test notification on a new User writes a mail
+			as_role("head_accountant"),
 			mock.patch.object(cart, "is_gift_card_item", side_effect=lambda code: code == CARD_ITEM),
 			mock.patch.object(cart, "spend_gift_card_of_invoice"),
 			mock.patch.object(cart.frappe, "enqueue") as enqueue,
 			mock.patch(MAKE) as make,
-			as_role("head_accountant"),
 			self.nothing_is_committed(),
 		):
 			cart.create_gift_cards_from_invoice(sale)
