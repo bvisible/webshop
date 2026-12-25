@@ -2,14 +2,17 @@
 # //// buyer of it any more in the shop either: the cart found the customer again by the contact that still names them,
 # //// and gave back its prices and its addresses.
 
+from unittest import mock
+
 import frappe
 from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
-from frappe.tests.roles import as_role
+from frappe.tests.roles import as_role, make_persona
 from frappe.tests.utils import FrappeTestCase
 
 from webshop.webshop.shopping_cart import cart
 
 BUYER = "taken-off-buyer@yopmail.com"
+SECOND = "taken-off-buyer-at-home@yopmail.com"  # the same person: another address of the same contact
 CUSTOMER = "_Test Customer With A Buyer Taken Off"
 SUPPLIER = "_Test Supplier With A Buyer Taken Off"
 FIELD = "neo_portal_taken_back"
@@ -92,6 +95,26 @@ class TestABuyerTakenOffACustomer(FrappeTestCase):
 		own = self.get_party_of_the_buyer()
 		self.assertEqual(get_customers_of_the_pages(), {own})
 
+	def test_they_write_no_review_in_the_name_of_the_customer(self):
+		"""The page prints the customer's name, and a badge says the customer bought the article."""
+		from webshop.webshop.doctype.item_review.item_review import UnverifiedReviewer, get_customer
+
+		def get_reviewer():
+			with as_role("portal_customer", email=BUYER, customer=CUSTOMER):
+				return get_customer(silent=True)
+
+		self.get_party_of_the_buyer()  # their first visit makes them a portal user of the customer
+		self.assertEqual(get_reviewer(), CUSTOMER)
+		self.take_off_the_buyer()
+		self.assertIsNone(get_reviewer())
+		with (
+			as_role("portal_customer", email=BUYER, customer=CUSTOMER),
+			self.assertRaises(UnverifiedReviewer),
+		):
+			get_customer()
+		own = self.get_party_of_the_buyer()
+		self.assertEqual(get_reviewer(), own)
+
 	def test_the_shop_gives_them_a_customer_of_their_own(self):
 		self.assertEqual(self.get_party_of_the_buyer(), CUSTOMER)
 		self.take_off_the_buyer()
@@ -100,6 +123,61 @@ class TestABuyerTakenOffACustomer(FrappeTestCase):
 		self.assertNotEqual(own, CUSTOMER)
 		self.assertEqual(self.get_party_of_the_buyer(), own)
 		self.assertFalse(frappe.db.exists("Portal User", {"parent": CUSTOMER, "user": BUYER}))
+
+	def test_their_checkout_leaves_the_contact_of_the_customer_alone(self):
+		"""With another address on it, that contact no longer said who was taken off, and let them in again."""
+		self.get_party_of_the_buyer()
+		company_s = frappe.db.get_value("Contact Email", {"email_id": BUYER, "parenttype": "Contact"}, "parent")
+		self.take_off_the_buyer()
+		own = self.get_party_of_the_buyer()
+		later = frappe.utils.add_days(frappe.utils.now_datetime(), 1)  # the office worked on it last: it is the first one found
+		for doctype, filters in (("Contact", company_s), ("Contact Email", {"parent": company_s})):
+			frappe.db.set_value(
+				doctype, filters, {"modified": later, "creation": later}, update_modified=False
+			)
+		before = frappe.get_doc("Contact", company_s).as_dict()
+
+		new_address = "taken-off-buyer-elsewhere@yopmail.com"
+		cart_of_the_buyer = frappe._dict(party_name=own, customer_address=None)
+		with (
+			as_role(BUYER),
+			mock.patch.object(cart, "get_cart_quotation", return_value={"doc": cart_of_the_buyer}),
+			mock.patch.object(cart, "save_as_shop"),
+			mock.patch.object(frappe.db, "commit"),
+		):
+			cart.update_party("Zoe Elsewhere", mobile_no="+41 79 555 71 09")
+			said = cart.update_contact_info("Zoe", "Elsewhere", email=new_address, phone="+41 79 555 71 09")
+			again = cart.get_contact_of_their_own(frappe.get_doc("Contact", company_s), own)
+		self.assertTrue(said["success"], said)
+		written = frappe.get_doc("Contact", cart_of_the_buyer.contact_person)
+		self.assertEqual(again.name, written.name, "one contact of their own, not one more at each checkout")
+		self.addCleanup(frappe.delete_doc, "Contact", written.name, force=True, ignore_permissions=True)
+
+		after = frappe.get_doc("Contact", company_s).as_dict()
+		for field in ("first_name", "last_name", "phone", "mobile_no", "user"):
+			self.assertEqual(after[field], before[field], field)
+		self.assertEqual([row.email_id for row in after.email_ids], [row.email_id for row in before.email_ids])
+		self.assertNotEqual(written.name, company_s)
+		self.assertEqual((written.first_name, written.email_id), ("Zoe", new_address))
+		self.assertEqual([link.link_name for link in written.links], [own])
+
+	def test_another_address_of_the_same_person_does_not_bring_them_back(self):
+		if "neoffice_theme" not in frappe.get_installed_apps():
+			self.skipTest("the theme knows the person by the contact")
+		self.get_party_of_the_buyer()
+		contact = frappe.db.get_value("Contact Email", {"email_id": BUYER, "parenttype": "Contact"}, "parent")
+		contact = frappe.get_doc("Contact", contact)
+		contact.append("email_ids", {"email_id": SECOND})
+		contact.save(ignore_permissions=True)
+		make_persona("portal_customer", email=SECOND)
+		self.assertFalse(cart.is_taken_off(CUSTOMER, SECOND))
+		self.take_off_the_buyer()
+
+		with as_role(SECOND):
+			own = cart.get_party().name
+		self.addCleanup(frappe.delete_doc, "Customer", own, force=True, ignore_permissions=True)
+		self.assertNotEqual(own, CUSTOMER)
+		self.assertFalse(frappe.db.exists("Portal User", {"parent": CUSTOMER, "user": SECOND}))
 
 	def test_a_company_that_is_also_a_supplier_does_not_open_its_purchases(self):
 		"""A portal user of a supplier reads its purchase orders and its invoices."""

@@ -2607,6 +2607,8 @@ def update_party(fullname, company_name=None, mobile_no=None, phone=None):
 
 	contact_name = frappe.db.get_value("Contact", {"email_id": get_email_address()})
 	contact = frappe.get_doc("Contact", contact_name)
+	# //// Neoffice — see get_contact_of_their_own().
+	contact = get_contact_of_their_own(contact, party.name)
 	contact.first_name = fullname
 	contact.last_name = None
 	contact.customer_name = party.customer_name
@@ -2927,14 +2929,49 @@ def _party_link_of(contact, user):
 	return next((link for link in links if link.link_doctype == "Supplier"), None)
 
 
+# //// Neoffice — added function. The checkout writes the buyer's name, address and phone on the contact found by their
+# //// address. The one of a customer that took them off is that customer's: with another address on it, it no longer said who
+# //// was taken off, and let them in again by the new one.
+def get_contact_of_their_own(contact, customer):
+	"""This contact, unless it names a customer the buyer was taken off: then another of theirs, else a new one."""
+	user = frappe.session.user
+
+	def is_left(name):
+		link = {"parenttype": "Contact", "parent": name, "link_doctype": "Customer"}
+		return any(is_taken_off(row, user) for row in frappe.get_all("Dynamic Link", filters=link, pluck="link_name"))
+
+	if contact.is_new() or not is_left(contact.name):
+		return contact
+	email = frappe.db.get_value("User", user, "email") or user
+	theirs = {"parenttype": "Contact", "email_id": ["in", [user, email]]}
+	by_address = frappe.get_all("Contact Email", filters=theirs, pluck="parent")
+	# Theirs still, once they typed another address at the checkout
+	for name in by_address + frappe.get_all("Contact", filters={"user": user}, pluck="name"):
+		if not is_left(name):
+			return frappe.get_doc("Contact", name)
+	own = frappe.new_doc("Contact")
+	own.user = user
+	own.append("email_ids", {"email_id": email, "is_primary": 1})
+	own.append("links", {"link_doctype": "Customer", "link_name": customer})
+	return own
+
+
 # //// Neoffice — neoffice_theme/users.py writes on the Customer who was taken off its portal users, one address per line.
 # //// Their contact still names that customer, and the shop finds a customer by the contact in several places.
 def is_taken_off(customer, user):
 	field = "neo_portal_taken_back"
 	if not frappe.get_meta("Customer").has_field(field):
 		return False
-	taken_off = frappe.db.get_value("Customer", customer, field) or ""
-	return user.strip().lower() in taken_off.splitlines()
+	taken_off = (frappe.db.get_value("Customer", customer, field) or "").splitlines()
+	if not taken_off or user.strip().lower() in taken_off:
+		return bool(taken_off)
+	# //// Neoffice — nor do they come back by another address of the same contact: the theme, which writes the field,
+	# //// knows the person.
+	if "neoffice_theme" not in frappe.get_installed_apps():
+		return False
+	from neoffice_theme.users import portal_access_taken_back
+
+	return portal_access_taken_back(customer, user)
 
 
 def get_own_customer(customer, user):
@@ -3718,6 +3755,7 @@ def update_customer_info(customer_name: str | None = None, customer_type: str | 
 # //// 74403819fc, 2025-11-27 — a mobile number written to the phone field never showed
 # //// on the portal).
 @frappe.whitelist()
+# permission-check: ok the session's own cart, and a contact of theirs (get_contact_of_their_own)
 def update_contact_info(first_name, last_name, email=None, phone=None, company_name=None):
 	"""Update contact information from checkout page"""
 	if not frappe.session.user:
@@ -3779,6 +3817,9 @@ def update_contact_info(first_name, last_name, email=None, phone=None, company_n
 				"link_doctype": "Customer",
 				"link_name": quotation.party_name
 			})
+
+		# //// Neoffice — see get_contact_of_their_own().
+		contact = get_contact_of_their_own(contact, quotation.party_name)
 
 		# Update contact information
 		contact.first_name = first_name
