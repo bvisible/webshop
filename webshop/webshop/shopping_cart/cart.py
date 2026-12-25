@@ -2976,6 +2976,38 @@ def get_own_customer(customer, user):
 	return customer
 
 
+# //// Neoffice — added function, see where get_party() gives the buyer the addresses of their customer.
+def _get_parties_of_the_buyer(party, user):
+	"""The customers and the suppliers whose addresses are the buyer's to change, and what they were, as (doctype, name)."""
+	rows = frappe.get_all("Portal User", filters={"user": user}, fields=["parenttype", "parent"])
+	parties = {(party.doctype, party.name)} | {(row.parenttype, row.parent) for row in rows}
+	# //// The customers of their contact too, but for the ones that took them off: the theme knows them all
+	if "neoffice_theme" in frappe.get_installed_apps():
+		from neoffice_theme.booking.recognition import customers_of_account
+
+		customers = customers_of_account(user)
+	else:
+		link = {"parenttype": "Contact", "parent": get_contact_name(user) or "", "link_doctype": "Customer"}
+		contact_customers = frappe.get_all("Dynamic Link", filters=link, pluck="link_name")
+		customers = [customer for customer in contact_customers if not is_taken_off(customer, user)]
+	parties |= {("Customer", customer) for customer in customers}
+	# ERPNext leaves on the address the lead, the opportunity or the prospect that the customer was
+	was = {"Lead": "lead_name", "Opportunity": "opportunity_name", "Prospect": "prospect_name"}
+	filters = {"name": ["in", [name for doctype, name in parties if doctype == "Customer"]]}
+	for customer in frappe.get_all("Customer", filters=filters, fields=list(was.values())):
+		parties |= {(doctype, customer[field]) for doctype, field in was.items() if customer[field]}
+	return parties
+
+
+# //// Neoffice — added function, see above.
+def _names_somebody_else(address, theirs):
+	"""Whether this address is also of a party that is not the buyer's: another customer, a supplier, our own company."""
+	links = frappe.get_all(
+		"Dynamic Link", filters={"parenttype": "Address", "parent": address}, fields=["link_doctype", "link_name"]
+	)
+	return any((link.link_doctype, link.link_name) not in theirs for link in links)
+
+
 def get_party(user=None, ignore_permissions=False):
 	"""Return the customer (Customer) for the current user"""
 	if not user:
@@ -3123,9 +3155,15 @@ def get_party(user=None, ignore_permissions=False):
 			)
 			
 			addresses_updated = []
+			theirs = None  # //// Neoffice — asked once, and only when an address is not the buyer's yet
 			for addr in addresses:
 				current_owner = frappe.db.get_value('Address', addr.parent, 'owner')
+				# //// Neoffice — the owner may change and delete the address by the API: one that is also of somebody else
+				# //// stays to whoever made it, or the first buyer who came decided where the other customer is delivered.
+				# //// The cart reads and offers it all the same, by its link to the customer.
 				if current_owner != user:
+					theirs = theirs or _get_parties_of_the_buyer(doc, user)
+				if current_owner != user and not _names_somebody_else(addr.parent, theirs):
 					frappe.db.sql("""
 						UPDATE `tabAddress` 
 						SET `owner` = %s, `modified_by` = %s 
