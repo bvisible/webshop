@@ -198,6 +198,8 @@ def create_support_ticket(ctx, subject, description, email):
 			"customer": ctx.customer if ctx.customer and frappe.db.exists("HD Customer", ctx.customer) else None,
 			"agent_group": team if team and frappe.db.exists("HD Team", team) else None,
 			"via_customer_portal": 1,
+			# //// Neoffice — Helpdesk 16.4 dropped the check above for `source`, « Email » unless told: the visitor then got the acknowledgement of a mail nobody sent. Each version ignores the other's key; the check goes when the fleet has left Frappe 15.
+			"source": "Portal",
 		}
 	)
 	ticket.flags.ignore_permissions = True
