@@ -13,8 +13,8 @@ from frappe.tests.utils import FrappeTestCase
 from webshop.webshop.catalogue import access
 from webshop.webshop.tests.utils import PREFIX, portal_customer, root_customer_group
 
-PARENT = f"{PREFIX} Cat Resellers"
-CHILD = f"{PREFIX} Cat Resellers Gold"
+PARENT = f"{PREFIX} Cat Access Resellers"
+CHILD = f"{PREFIX} Cat Access Resellers Gold"
 OTHER = f"{PREFIX} Cat Consumers"
 
 PARENT_USER, PARENT_CUSTOMER = "wstest-cat-parent@example.com", f"{PREFIX} Cat Parent Shop"
