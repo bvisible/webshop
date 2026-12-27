@@ -512,6 +512,8 @@ class TestAssistant(FrappeTestCase):
 			escalation.create_support_ticket(ctx, "Broken mouse", "It came broken", USER)
 		values = asked.exception.args[0]
 		self.assertEqual((values["via_customer_portal"], values["source"]), (1, "Portal"))
+		# the shop's account is not the answer to « which of your companies? »: the Helpdesk reads the contact
+		self.assertNotIn("customer", values)
 
 	def test_leave_message_reaches_the_team_without_the_model(self):
 		from webshop.webshop.assistant import escalation
