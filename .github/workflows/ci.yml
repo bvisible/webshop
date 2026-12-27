@@ -166,10 +166,13 @@ jobs:
           # //// which ask for a newer Node than this job's. To be dropped with those three names.
           git clone -q --depth 1 --branch $WEBSHOP_BRANCH https://github.com/bvisible/commera apps/commera
           ./env/bin/pip install --no-deps -e apps/commera
-          # //// Neoffice — the people a test acts as (frappe.tests.roles, maintenance#2125) live in OUR frappe only,
-          # //// and this CI runs upstream's on purpose. Only that file is fetched: a test module that imports it
-          # //// would otherwise die on import here, and the run goes red without having played a single test.
-          curl -fsSL "https://raw.githubusercontent.com/bvisible/frappe/$WEBSHOP_BRANCH/frappe/tests/roles.py" -o apps/frappe/frappe/tests/roles.py
+          # //// Neoffice — the people a test acts as (frappe.tests.roles, maintenance#2125) and what holds its commits
+          # //// (frappe.tests.held_commits) live in OUR frappe only, and this CI runs upstream's on purpose. Only these
+          # //// two files are fetched: a test module that imports them would otherwise die on import here, and the run
+          # //// goes red without having played a single test.
+          for helper in roles held_commits; do
+            curl -fsSL "https://raw.githubusercontent.com/bvisible/frappe/$WEBSHOP_BRANCH/frappe/tests/$helper.py" -o "apps/frappe/frappe/tests/$helper.py"
+          done
           bench get-app $GITHUB_WORKSPACE
           bench new-site --db-root-password root --admin-password admin test_site
           bench --site test_site install-app erpnext
@@ -381,6 +384,7 @@ jobs:
             webshop.webshop.utils.test_store_hours \
             webshop.webshop.utils.test_holidays \
             webshop.webshop.assistant.test_assistant \
+            webshop.webshop.assistant.test_a_ticket_for_a_person_of_several_companies \
             webshop.webshop.assistant.test_usage \
             webshop.webshop.assistant.test_flags \
             webshop.webshop.assistant.test_unanswered \
