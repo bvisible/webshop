@@ -193,9 +193,7 @@ def create_support_ticket(ctx, subject, description, email):
 			"subject": subject or _("Request from the shop assistant"),
 			"description": escape_html(description).replace("\n", "<br>"),
 			"raised_by": email,
-			# //// Neoffice — HD Ticket.customer links to Helpdesk's own HD Customer, not to ERPNext's Customer; inserting the ERPNext one raised LinkValidationError and the request fell back to contact_team (231ad396f5 "fix(assistant): the Helpdesk ticket does not point at an ERPNext Customer")
-			# HD Ticket.customer links to Helpdesk's own HD Customer, not to ERPNext's
-			"customer": ctx.customer if ctx.customer and frappe.db.exists("HD Customer", ctx.customer) else None,
+			# //// Neoffice — no `customer` here: the Helpdesk names it from the visitor's contact (its own HD Customer, never ERPNext's Customer, 231ad396f5). Naming the account they buy on chose for a person of several companies, and one their contact is not in was refused.
 			"agent_group": team if team and frappe.db.exists("HD Team", team) else None,
 			"via_customer_portal": 1,
 			# //// Neoffice — Helpdesk 16.4 dropped the check above for `source`, « Email » unless told: the visitor then got the acknowledgement of a mail nobody sent. Each version ignores the other's key; the check goes when the fleet has left Frappe 15.
@@ -203,6 +201,8 @@ def create_support_ticket(ctx, subject, description, email):
 		}
 	)
 	ticket.flags.ignore_permissions = True
+	# //// Neoffice — the Helpdesk refuses a portal ticket of a contact of several customers until one is chosen, and here nobody can: the request then left as a mere message to the team. With this flag of our Helpdesk the ticket is made with no customer and the agent chooses.
+	ticket.flags.nobody_to_ask = True
 	try:
 		ticket.insert()
 	except Exception:
