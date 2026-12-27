@@ -2943,7 +2943,11 @@ def get_contact_of_their_own(contact, customer):
 	# Theirs still, once they typed another address at the checkout
 	for name in by_address + frappe.get_all("Contact", filters={"user": user}, pluck="name"):
 		if not is_left(name):
-			return frappe.get_doc("Contact", name)
+			theirs_still = frappe.get_doc("Contact", name)
+			# //// Neoffice — found by its address only, it has no user yet: once the buyer types another address it
+			# //// would be found by neither, and each checkout would write one more contact. The caller saves it.
+			theirs_still.user = user
+			return theirs_still
 	own = frappe.new_doc("Contact")
 	own.user = user
 	own.append("email_ids", {"email_id": email, "is_primary": 1})
