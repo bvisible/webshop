@@ -26,9 +26,9 @@ BAKERY = f"{PREFIX} Assistant Bakery"
 class TestATicketForAPersonOfSeveralCompanies(HeldCommits, FrappeTestCase):
 	@classmethod
 	def setUpClass(cls):
-		super().setUpClass()
 		if not frappe.db.exists("DocType", "HD Customer Member"):
 			raise unittest.SkipTest("the Helpdesk is not installed on this site: the ticket is NOT RUN")
+		super().setUpClass()
 		frappe.db.set_single_value("HD Settings", "auto_set_customer_from_contact", 1)
 		portal_customer(BUYER, GLAZING)
 		cls.contact = frappe.db.get_value("Contact", {"email_id": BUYER})
