@@ -1,5 +1,6 @@
 //// Neoffice — added file (no upstream equivalent).
-//// Driving the Stripe payment form.
+//// Paying by Stripe: the tile of the checkout, then our payment page, where the
+//// card is typed (28.12.2026; it was typed inside the tile until then).
 ////
 //// The card numbers below are Stripe's PUBLIC test numbers, documented at
 //// https://docs.stripe.com/testing. They are not anyone's card: they only work
@@ -22,35 +23,35 @@ function stripeTile(page) {
 	return page.locator('.payment-method-item').filter({hasText: /stripe/i}).first();
 }
 
-//// Select Stripe and fill the card form.
-////
-//// The card fields live in an iframe served by Stripe: they are deliberately
-//// unreachable from the page's own JavaScript (that is the point of Elements),
-//// so they are driven through frameLocator.
-async function fillCard(page, number, {name = 'Test E2E', email = 'test.e2e@example.com'} = {}) {
+//// Select Stripe and accept the terms. Nothing of the card is asked here: the
+//// tile leads to our page, as the Payrexx and Wallee tiles lead to theirs.
+async function chooseStripe(page) {
 	const tile = stripeTile(page);
 	await expect(tile, 'no Stripe method offered').toHaveCount(1);
 	await tile.click();
-
-	//// The form is mounted only after selection, and Stripe.js loads from its
-	//// CDN: wait for the field, not a fixed delay.
-	//// Each tile carries its own ids since #747 (`cardholder-name-<submit id>`): three accounts of
-	//// one gateway shared theirs, and one tile's label ticked another's box.
-	const holder = tile.locator('[id^="cardholder-name"]');
-	await expect(holder).toBeVisible({timeout: 30_000});
-	await holder.fill(name);
-	await tile.locator('[id^="cardholder-email"]').fill(email);
-
-	const frame = tile.frameLocator('[name="card-element"] iframe').first();
-	await frame.locator('input[name="cardnumber"]').fill(number);
-	await frame.locator('input[name="exp-date"]').fill(futureDate());
-	await frame.locator('input[name="cvc"]').fill('123');
-	//// Some configurations also require the postal code.
-	const postcode = frame.locator('input[name="postal"]');
-	if (await postcode.count()) await postcode.fill('1003');
-
+	await expect(tile.locator('.btn-submit-payment').first()).toBeVisible({timeout: 30_000});
 	await acceptTerms(tile);
 	return tile;
+}
+
+//// On our payment page: type the card and pay.
+////
+//// The fields live in an iframe served by Stripe: they are deliberately
+//// unreachable from the page's own JavaScript (that is the point of Elements),
+//// so they are driven through frameLocator. The button opens once they are drawn.
+async function payByCard(page, number) {
+	await page.waitForURL(/\/stripe\/pay\?/, {timeout: 60_000});
+	const button = page.locator('#npay-submit');
+	await expect(button, 'the card fields never came').toBeEnabled({timeout: 60_000});
+
+	const frame = page.frameLocator('#npay-element iframe').first();
+	await frame.locator('input[name="number"]').fill(number);
+	await frame.locator('input[name="expiry"]').fill(futureDate());
+	await frame.locator('input[name="cvc"]').fill('123');
+	//// Asked in some countries only.
+	const postcode = frame.locator('input[name="postalCode"]');
+	if (await postcode.count()) await postcode.fill('1003');
+	await button.click();
 }
 
 //// Tick the terms box.
@@ -77,15 +78,13 @@ async function acceptTerms(tile) {
 	await expect(box, 'the terms could not be accepted').toBeChecked();
 }
 
-//// Submit the Stripe form.
+//// Press the "Pay" button of a tile.
 ////
 //// Re-asserts the tile is still selected first. The payment step reloads its
-//// method list while the customer is filling the card in, and the tile can lose
-//// its `selected` class — at which point the terms handler, which is bound to
-//// `.payment-method-item.selected .terms-acceptance`, stops applying and the
-//// Pay button is never enabled, with the form still sitting there fully filled.
-//// Seen in test as a disabled button on a completed form; a customer would see
-//// exactly the same thing.
+//// method list once, and the tile can lose its `selected` class — at which point
+//// the terms handler, which is bound to `.payment-method-item.selected
+//// .terms-acceptance`, stops applying and the Pay button is never enabled, with
+//// the terms still ticked. A customer would see exactly the same thing.
 async function submitPayment(page, tile) {
 	const button = tile.locator('.btn-submit-payment:visible').first();
 
@@ -103,8 +102,7 @@ async function submitPayment(page, tile) {
 
 	await expect(
 		button,
-		'the "Pay" button stayed locked: the tile lost its selection while the card ' +
-			'was being typed (the payment methods refreshed)'
+		'the "Pay" button stayed locked: the tile lost its selection (the payment methods refreshed)'
 	).toBeEnabled({timeout: 30_000});
 	await button.click();
 }
@@ -119,7 +117,8 @@ function futureDate() {
 module.exports = {
 	CARDS,
 	stripeTile,
-	fillCard,
+	chooseStripe,
+	payByCard,
 	acceptTerms,
 	submitPayment,
 	futureDate,

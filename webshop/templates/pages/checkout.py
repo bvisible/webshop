@@ -1546,6 +1546,7 @@ def get_payment_template(payment_gateway_account: str, context: dict | str | Non
 		# Add required variables to template
 		context.update({
 			"payment_gateway": gateway_info["type"],
+			"gateway_name": gateway_info["gateway"].name,  # //// Neoffice — the tile pays by its own gateway, not its type
 			"currency": gateway_info["account"].currency,
 			"company": frappe.db.get_default("company"),
 			"payment_gateway_account": payment_gateway_account,

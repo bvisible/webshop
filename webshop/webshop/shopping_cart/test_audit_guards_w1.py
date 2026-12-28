@@ -435,7 +435,7 @@ class TestAuditGuards(ShopFixture):
 		frappe.set_user("Administrator")
 		frappe.db.commit()
 		self.assertEqual("success", raised.get("status"), raised)
-		self.stripe_has_charged(raised["payment_request_id"])
+		self.the_gateway_has_the_money(raised["payment_request_id"])
 		frappe.set_user(user)
 		with upstream_checks(), no_gateway():
 			out = PaymentHandler().handle_payment_success(payment_request_id=raised["payment_request_id"])

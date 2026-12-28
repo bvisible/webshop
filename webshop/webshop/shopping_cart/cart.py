@@ -1259,10 +1259,26 @@ def _release_unconcluded_payment_intents(payment_request_name):
 			"reference_name": payment_request_name,
 			"status": ["in", UNCONCLUDED_INTENTS],
 		},
-		pluck="name",
+		# //// Neoffice — the channel and the status, for `_close_at_stripe` below.
+		fields=["name", "status", "channel"],
 	)
-	for name in intents:
-		frappe.delete_doc("Payment Intent", name, ignore_permissions=True, force=True)
+	for intent in intents:
+		_close_at_stripe(intent)
+		frappe.delete_doc("Payment Intent", intent.name, ignore_permissions=True, force=True)
+
+
+def _close_at_stripe(intent):
+	"""Close a payment by Stripe still open, before its record goes.
+
+	//// Neoffice — added (2026-12-28). Its page stays open in another tab after the cart is emptied: deleted here and left open there,
+	//// the payment took the card with nothing in the ERP to say so. One Stripe does not close (being confirmed, or paid a moment ago)
+	//// keeps its request: the caller undoes and says it."""
+	if intent.channel != "stripe_web" or intent.status not in ("requires_action", "processing"):
+		return
+	from payments.api.intent import cancel_intent
+
+	if cancel_intent(intent.name, reason="cart_released")["status"] != "canceled":
+		raise frappe.ValidationError(f"{intent.name} may still be paid: it is kept, with its request")
 
 
 # //// Neoffice — `reference_doctype` and `reference_name`: the requests of a cart are raised on its placeholder order
