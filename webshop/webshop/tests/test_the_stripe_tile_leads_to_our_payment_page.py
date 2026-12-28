@@ -9,9 +9,13 @@ and a tab closed in between lost the order of a paid cart. What the page does is
 import json
 import re
 from pathlib import Path
+from unittest.mock import patch
 
 import frappe
+from frappe.tests.roles import as_role
 from frappe.tests.utils import FrappeTestCase
+
+from webshop.templates.pages.checkout import get_payment_methods
 
 TILE = "templates/payments/stripe.html"
 
@@ -57,6 +61,37 @@ class TestTheStripeTileLeadsToOurPaymentPage(FrappeTestCase):
 				self.assertNotIn(gone, html)
 		config = json.loads(Path(frappe.get_app_path("webshop", "templates", "payments", "stripe.json")).read_text())
 		self.assertEqual(config["required_settings"], [], "the key of the account is read by the page that needs it")
+
+	def test_its_name_says_that_twint_is_taken_too(self):
+		"""Whoever pays only by TWINT would not open « Card »: the payments app knows whether its page takes it."""
+		gateway = frappe.get_doc({"doctype": "Payment Gateway", "gateway": "Stripe-_T tile"})
+		gateway.insert(ignore_permissions=True)
+		account = frappe.get_doc(
+			{
+				"doctype": "Payment Gateway Account",
+				"payment_gateway": gateway.name,
+				"payment_account": frappe.db.get_value("Account", {"is_group": 0, "account_type": "Bank"})
+				or frappe.db.get_value("Account", {"is_group": 0}),
+				"checkout_title": "Card",
+			}
+		).insert(ignore_permissions=True)
+		frappe.db.set_single_value("Webshop Settings", "enable_checkout", 1)
+		frappe.db.delete("Webshop Payment Method", {"parent": "Webshop Settings"})
+		row = {"parent": "Webshop Settings", "parenttype": "Webshop Settings", "parentfield": "payment_methods"}
+		frappe.get_doc(
+			{"doctype": "Webshop Payment Method", **row, "payment_gateway_account": account.name}
+		).db_insert()
+		frappe.clear_document_cache("Webshop Settings", "Webshop Settings")
+		cart = frappe.new_doc("Quotation", grand_total=39.98, rounded_total=40, currency="CHF")
+		said = "payments.drivers.stripe.twint.title_of"
+		with (
+			as_role("Guest"),
+			patch("webshop.templates.pages.checkout._document_to_pay", return_value=cart),
+			patch(said, side_effect=lambda name, title, *_: f"{title} or TWINT") as asked,
+		):
+			(tile,) = get_payment_methods()["methods"]
+		self.assertEqual(tile["title"], "Card or TWINT")
+		asked.assert_called_once_with(account.name, "Card", 40, "CHF")
 
 	def test_the_terms_are_still_accepted_first(self):
 		html = self.tile()
