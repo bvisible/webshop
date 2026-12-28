@@ -469,7 +469,7 @@ class TestTheShopOnItsOwnDocuments(ShopFixture):
 
 	def test_a_request_the_gateway_confirmed_stays_as_it_is(self):
 		request = self.a_request()
-		self.stripe_has_charged(request)
+		self.the_gateway_has_the_money(request)
 		frappe.set_user(USER)
 		call(FAIL_PAYMENT, payment_request_id=request, error_message="no")
 		frappe.set_user("Administrator")
@@ -542,7 +542,7 @@ class TestTheShopOnItsOwnDocuments(ShopFixture):
 
 	def test_the_gateway_s_word_still_concludes_for_a_visitor_with_no_session(self):
 		request = self.a_request()
-		self.stripe_has_charged(request)
+		self.the_gateway_has_the_money(request)
 		with no_gateway():
 			response = http("post", CONCLUDE_URL, data={"payment_request_id": request})
 		self.assertEqual(response.status_code, 200, response.get_data(as_text=True)[:300])

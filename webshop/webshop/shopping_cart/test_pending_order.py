@@ -87,9 +87,9 @@ class TestACardPaymentIsRaisedOnAPlaceholderOrder(ShopFixture):
 
 	def the_money_comes(self, request, proof=True):
 		"""The gateway has the money and the buyer's browser comes back. The shop concludes only on the gateway's word
-		(maintenance#1807), so Stripe's receipt is laid first, unless the test is about a payment nobody confirmed."""
+		(maintenance#1807), so its payment is laid first, unless the test is about a payment nobody confirmed."""
 		if proof:
-			self.stripe_has_charged(request)
+			self.the_gateway_has_the_money(request)
 		frappe.set_user(USER)
 		with upstream_checks(), no_gateway():
 			result = PaymentHandler().handle_payment_success(payment_request_id=request)
@@ -333,36 +333,17 @@ class TestACardPaymentIsRaisedOnAPlaceholderOrder(ShopFixture):
 
 		self.assert_nothing_was_concluded(request, quotation, result, told_the_buyer=False)
 
-	def test_a_receipt_for_less_than_the_request_concludes_nothing(self):
+	def test_a_payment_that_did_not_complete_concludes_nothing(self):
 		quotation = self.fill_the_cart()
 		request = self.raise_the_request(quotation, self.token())["payment_request_id"]
-		self.stripe_has_charged(request, amount=50)  # a charge for less than the request asks
+		self.the_gateway_has_the_money(request, status="failed")
 
 		result = self.the_money_comes(request, proof=False)
 
 		self.assert_nothing_was_concluded(request, quotation, result)
 
-	def test_a_receipt_in_another_currency_concludes_nothing(self):
-		quotation = self.fill_the_cart()
-		request = self.raise_the_request(quotation, self.token())["payment_request_id"]
-		currency = frappe.db.get_value("Payment Request", request, "currency")
-		self.stripe_has_charged(request, currency="usd" if currency.lower() != "usd" else "eur")
-
-		result = self.the_money_comes(request, proof=False)
-
-		self.assert_nothing_was_concluded(request, quotation, result)
-
-	def test_a_charge_that_did_not_complete_concludes_nothing(self):
-		quotation = self.fill_the_cart()
-		request = self.raise_the_request(quotation, self.token())["payment_request_id"]
-		self.stripe_has_charged(request, status="Failed")
-
-		result = self.the_money_comes(request, proof=False)
-
-		self.assert_nothing_was_concluded(request, quotation, result)
-
-	def test_a_receipt_bound_to_another_request_concludes_nothing(self):
-		"""A first attempt the buyer paid and then failed on, a second attempt on the same cart: the receipt of the
+	def test_a_payment_of_another_request_concludes_nothing(self):
+		"""A first attempt the buyer paid and then failed on, a second attempt on the same cart: the payment of the
 		first proves nothing for the second."""
 		quotation = self.fill_the_cart()
 		first = self.raise_the_request(quotation, self.token())["payment_request_id"]
@@ -371,29 +352,14 @@ class TestACardPaymentIsRaisedOnAPlaceholderOrder(ShopFixture):
 		frappe.set_user("Administrator")
 		request = self.raise_the_request(quotation, self.token())["payment_request_id"]
 		self.assertNotEqual(request, first)
-		self.stripe_has_charged(first)
-
-		result = self.the_money_comes(request, proof=False)
-
-		self.assert_nothing_was_concluded(request, quotation, result)
-
-	def test_a_receipt_with_no_request_bound_concludes_nothing(self):
-		quotation = self.fill_the_cart()
-		request = self.raise_the_request(quotation, self.token())["payment_request_id"]
-		receipt = self.stripe_has_charged(request)
-		frappe.db.set_value(
-			"Integration Request",
-			receipt.name,
-			{"reference_doctype": "Quotation", "reference_docname": quotation.name},
-			update_modified=False,
-		)
+		self.the_gateway_has_the_money(first)
 
 		result = self.the_money_comes(request, proof=False)
 
 		self.assert_nothing_was_concluded(request, quotation, result)
 
 	def test_a_succeeded_intent_concludes_for_a_buyer_whatever_their_identity(self):
-		"""The other proof: a Payment Intent the gateway reported succeeded (Wallee, Payrexx, TWINT)."""
+		"""The proof itself, as a document: a Payment Intent the gateway reported succeeded."""
 		if not frappe.db.exists("DocType", "Payment Intent"):
 			self.skipTest("Payment Intent doctype not installed")
 		quotation = self.fill_the_cart()
@@ -453,7 +419,7 @@ class TestACardPaymentIsRaisedOnAPlaceholderOrder(ShopFixture):
 		self.assertEqual(self.placeholders(), [])
 
 	def test_the_gateway_controllers_authorisation_makes_the_order_too(self):
-		"""Stripe and PayPal conclude through the Payment Request's own on_payment_authorized (the override
+		"""PayPal concludes through the Payment Request's own on_payment_authorized (the override
 		in override_doctype/payment_request.py), in the buyer's session, with `place_order` reading the cart."""
 		quotation = self.fill_the_cart()
 		request = self.raise_the_request(quotation, self.token())["payment_request_id"]
@@ -854,6 +820,43 @@ class TestACardPaymentIsRaisedOnAPlaceholderOrder(ShopFixture):
 		self.assertFalse(frappe.db.exists("Quotation", quotation.name), "the cart is gone")
 		self.assertEqual(self.placeholders(), [])
 		self.assertFalse(frappe.db.exists("Payment Request", request))
+
+	def emptied_with_a_page_of_stripe_open(self, stripe_says):
+		"""The buyer empties the cart while its Stripe page is open in another tab; what is left: (cart, request, payment)."""
+		quotation = self.fill_the_cart()
+		request = self.raise_the_request(quotation, self.token())["payment_request_id"]
+		intent = self.an_intent(request, "requires_action")
+		frappe.db.set_value("Payment Intent", intent.name, "channel", "stripe_web", update_modified=False)
+		asked = []
+
+		def cancel_intent(name, reason=None):
+			asked.append(name)
+			return {"status": stripe_says}
+
+		frappe.set_user(USER)
+		with upstream_checks(), mock.patch("payments.api.intent.cancel_intent", cancel_intent):
+			cart.update_cart(ITEM, 0)
+		frappe.set_user("Administrator")
+		self.assertEqual(asked, [intent.name], "Stripe is asked to close it")
+		return tuple(
+			bool(frappe.db.exists(doctype, name))
+			for doctype, name in (
+				("Quotation", quotation.name),
+				("Payment Request", request),
+				("Payment Intent", intent.name),
+			)
+		)
+
+	def test_a_page_of_stripe_left_open_is_closed_before_its_payment_is_forgotten(self):
+		if not frappe.db.exists("DocType", "Payment Intent"):
+			self.skipTest("Payment Intent doctype not installed")
+		self.assertEqual(self.emptied_with_a_page_of_stripe_open("canceled"), (False, False, False))
+
+	def test_a_payment_stripe_does_not_close_keeps_its_record(self):
+		"""It may have been paid a second ago: the cart goes, the money keeps its trace."""
+		if not frappe.db.exists("DocType", "Payment Intent"):
+			self.skipTest("Payment Intent doctype not installed")
+		self.assertEqual(self.emptied_with_a_page_of_stripe_open("succeeded"), (False, True, True))
 
 	# --- the wait page ------------------------------------------------------------
 

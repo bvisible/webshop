@@ -1006,13 +1006,10 @@ def create_payment_request(quotation_id: str | None = None, gateway_settings: st
 # //// none of them is "the buyer asks":
 # ////   · the server itself (Administrator: a background task, the TWINT poller, the Wallee terminal driver);
 # ////   · the staff (System Manager);
-# ////   · the gateway's word, as the server heard it (payment_proof.py): a succeeded Payment Intent, or the receipt
-# ////     of a Stripe charge that covers the request. Whoever reports it, a guest at a gateway return included:
-# ////     the money is confirmed, and that is the invariant.
+# ////   · the gateway's word, as the server heard it (payment_proof.py): a succeeded Payment Intent. Whoever reports
+# ////     it, a guest at a gateway return included: the money is confirmed, and that is the invariant.
 # //// The identity of the buyer (the request is theirs, or their Contact is its customer) is no proof of payment, so
-# //// it concludes nothing (maintenance#1807). The 22.09 arbitration had accepted it because the card tile has no
-# //// Payment Intent; the tile now rests on the Stripe receipt, which the server writes itself when Stripe has
-# //// captured the charge.
+# //// it concludes nothing (maintenance#1807).
 # ////
 # //// To FAIL a request (money_confirmed=False) nothing is paid out, so the buyer who opened it, or whose Contact is
 # //// its customer, may still do it: the identity cases (3a, 3) stay for that, and only for that.

@@ -139,7 +139,8 @@ it for the next.
 
 ## Card payment (Stripe)
 
-The scenarios in `05-stripe-payment.spec.js` go **all the way to the charge**:
+The scenarios in `05-stripe-payment.spec.js` go **all the way to the charge**: the
+tile of the checkout, then our payment page (`/stripe/pay`), where the card is typed;
 they use Stripe's public test numbers
 ([documentation](https://docs.stripe.com/testing)) against a `pk_test_` key.
 
@@ -162,14 +163,13 @@ before running.
 > that goes all the way — and the only way to prove the chain works. Count them
 > before running the suite on a shared site.
 
-### Known defect: the method selection is lost while the card is typed
+### Known defect: the method selection is lost when the methods refresh
 
 `_updateOrderSummary()` calls `refreshPaymentMethods()` while on the payment
-step, which **re-renders the whole method list**. If that lands while the
-customer is filling in their card, the tile loses its `selected` class; the terms
-handler, bound to `.payment-method-item.selected #terms-acceptance`, then stops
-applying and the "Pay" button is never re-enabled — in front of a form that is
-nonetheless complete.
+step, which **re-renders the whole method list**. If that lands once the customer
+has chosen their method, the tile loses its `selected` class; the terms handler,
+bound to `.payment-method-item.selected .terms-acceptance`, then stops applying and
+the "Pay" button is never re-enabled, in front of terms that are nonetheless ticked.
 
 `submitPayment()` re-selects the tile up to three times to work around it, but
 **this is a real defect of the application**, not of the test: a customer would

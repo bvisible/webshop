@@ -28,7 +28,7 @@ const {
 	deleteAccount,
 } = require('../fixtures/activation');
 const {throwawayAddress, createAccountThroughDialog} = require('../fixtures/account');
-const {CARDS, fillCard, submitPayment} = require('../fixtures/stripe');
+const {CARDS, chooseStripe, payByCard, submitPayment} = require('../fixtures/stripe');
 
 //// Throwaway address and the dialog's own front door: one copy, in
 //// fixtures/account.js, shared with the account-lifecycle spec. Two copies of a
@@ -114,8 +114,8 @@ test.describe('A new customer, from signing up to their order', () => {
 
 		test.skip(!(await goToPaymentStep(page)), 'no shipping method for this address');
 
-		const tile = await fillCard(page, CARDS.accepted, {name: 'E2E New', email});
-		await submitPayment(page, tile);
+		await submitPayment(page, await chooseStripe(page));
+		await payByCard(page, CARDS.accepted);
 
 		await expect
 			.poll(

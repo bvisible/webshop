@@ -184,7 +184,8 @@ Custom Fields if we ever want to shrink the divergence.
 
 `webshop/templates/payments/{stripe,paypal,wallee,twint,payrexx,webshopsi}.json`
 — all **added**. Each one declares the tile to the checkout (gateway, template
-path, assets). Upstream's shop redirects to the `payments` app's own gateway
+path, assets); `stripe.json` declares no more than its ids since 2026-12-28: the card
+is typed on the payment page of our `payments` fork, not in the tile. Upstream's shop redirects to the `payments` app's own gateway
 page and has no tile registry.
 `stripe` / `paypal`: `3bc2d836f1` (2025-02-11) · `wallee`: `043924b1d5`
 (2025-12-10) · `twint`: `7edfb905be` (2026-05-19) · `webshopsi`: `662c26b650`

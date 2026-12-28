@@ -3477,8 +3477,6 @@ frappe.ready(function() {
                     payment_gateway_account: method.payment_gateway_account,
                     context: {
                         payment_form_id: formId,
-                        card_element_id: `card-element-${cleanId}`,
-                        card_errors_id: `card-errors-${cleanId}`,
                         submit_id: `submit-${cleanId}`,
                         paypal_button_id: `paypal-button-${cleanId}`,
                         //// Neoffice — `amount` was read from this.grandTotal,
@@ -3655,9 +3653,6 @@ frappe.ready(function() {
             //// to the one the customer is paying with. A declined card therefore
             //// wrote its message inside a collapsed, unselected tile: the text
             //// was in the DOM, and the customer saw nothing at all.
-            //// Verified with Stripe's declined test card: the whole chain ran
-            //// (create_payment_request → make_payment → handle_payment_failure)
-            //// and the screen stayed silent.
             const $selectionnee = $('.payment-method-item.selected');
             const messageEl = ($selectionnee.length
                 ? $selectionnee.find('.' + type + '.payment-message')[0]

@@ -1,22 +1,5 @@
-// //// Neoffice — added file (no upstream equivalent). The styles the Stripe and
-// WebshopSI payment templates used to carry inline. Part of the shop bundle.
-
-/* ---- from webshop/templates/payments/stripe.html (block 1) ---- */
-.StripeElement {
-    background-color: var(--wsh-surface);
-    padding: 8px 12px;
-    border-radius: var(--wsh-radius-sm);
-    border: 1px solid var(--wsh-line);
-}
-
-.StripeElement--focus {
-    border-color: #80bdff;
-    box-shadow: 0 0 0 0.2rem var(--wsh-primary-soft);
-}
-
-.StripeElement--invalid {
-    border-color: #fa755a;
-}
+// //// Neoffice — added file (no upstream equivalent). The styles the
+// WebshopSI payment template used to carry inline. Part of the shop bundle.
 
 /* ---- from webshop/templates/payments/webshopsi.html (block 1) ---- */
     .payment-method-disabled {

@@ -616,7 +616,7 @@ class TestAnOrderOfTheGatewayPaidInPartByACard(ShopFixture):
 			)["payment_request_id"]
 		frappe.set_user("Administrator")
 		frappe.db.commit()
-		self.stripe_has_charged(request)
+		self.the_gateway_has_the_money(request)
 		frappe.set_user(SHOP_USER)
 		with upstream_checks(), no_gateway():
 			result = PaymentHandler().handle_payment_success(payment_request_id=request)

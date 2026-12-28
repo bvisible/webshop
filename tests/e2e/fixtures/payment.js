@@ -3,7 +3,7 @@
 //// Helpers shared by the specs that exercise the money paths: pick a payment
 //// tile by the name the shop prints on it, place an order with a method that
 //// calls no provider, and read the loyalty balance the customer is shown.
-const {CARDS, stripeTile, fillCard, acceptTerms, submitPayment} = require('./stripe');
+const {CARDS, stripeTile, chooseStripe, payByCard, acceptTerms, submitPayment} = require('./stripe');
 const {callMethod, readQuotation} = require('./shop');
 
 //// The QUOTATION is the steady reading, never the button that proves it.
@@ -78,18 +78,19 @@ async function settleTheOrder(page) {
 
 	if ((await stripeTile(page).count()) === 0) return null;
 	//// Applying points re-renders the tiles with the new total, which can undo the
-	//// selection made a moment earlier: the card form then never mounts and the
-	//// failure reads as "Stripe is broken". Fill it again rather than believe that.
+	//// selection made a moment earlier: its button then stays locked and the
+	//// failure reads as "Stripe is broken". Choose it again rather than believe that.
 	for (let attempt = 1; attempt <= 2; attempt++) {
 		try {
-			const tile = await fillCard(page, CARDS.accepted);
-			await submitPayment(page, tile);
-			return {through: 'test card', method: 'Stripe'};
+			await submitPayment(page, await chooseStripe(page));
+			break;
 		} catch (error) {
 			if (attempt === 2) throw error;
 			await page.waitForTimeout(3_000);
 		}
 	}
+	await payByCard(page, CARDS.accepted);
+	return {through: 'test card', method: 'Stripe'};
 }
 
 //// What became of a quotation: 'ordered' when it was consumed by an order,
