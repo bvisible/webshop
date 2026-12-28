@@ -1020,6 +1020,14 @@ def get_payment_methods(reference_doctype: str | None = None, reference_docname:
 					or payment_gateway_account.payment_gateway
 					or payment_gateway_account.name
 				)
+				# //// Neoffice — the page of Stripe takes TWINT beside the card where the house has no other TWINT: whoever
+				# //// pays only by TWINT would not open « Card ». The word is the payments app's, as in the bookings.
+				if gateway_type == "stripe":
+					from payments.drivers.stripe.twint import title_of
+
+					cart = document_to_pay or {}
+					to_pay = flt(cart.get("rounded_total") or cart.get("grand_total"))
+					title = title_of(payment_gateway_account.name, title, to_pay or None, cart.get("currency"))
 				logo_html = f"<img src='{payment_gateway_account.logo}' alt='{title}' class='payment-logo'>" if payment_gateway_account.logo else ""
 				description = payment_gateway_account.checkout_description or ""
 				# //// Neoffice — resolved above, once for the whole loop.
