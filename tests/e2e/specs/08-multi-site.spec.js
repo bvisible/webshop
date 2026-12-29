@@ -431,6 +431,11 @@ test.describe('Reseller prices are not public', () => {
 				page.locator('a.btn-add-to-cart[href*="/login"]'),
 				'no invitation to sign in'
 			).toHaveCount(1);
+			//// and the invitation leads there: the "add to cart" handler took the link for its
+			//// button, kept the visitor on the page and called the cart without an article
+			//// (neoffice-maintenance#4319).
+			await page.locator('a.btn-add-to-cart[href*="/login"]').click();
+			await expect(page, 'the invitation does not open the sign-in page').toHaveURL(/\/login/);
 		} finally {
 			await context.close();
 		}
