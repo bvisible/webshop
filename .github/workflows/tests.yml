@@ -1,3 +1,6 @@
+# //// Neoffice — on version-16 this file only lets a person, or the night, start the suite of version-15 (Frappe 15, `--ref version-15`):
+# GitHub starts by hand only what stands on the default branch. The suite of this branch is tests-16.yml. It goes when
+# version-15 takes no more pushes.
 name: Tests
 # Fleet CI for this product fork (wave 2). Mechanics live in bvisible/neoffice-ci
 # (frappe-app-ci.yml): bench init on OUR frappe fork, deps, blocking build,
@@ -5,9 +8,6 @@ name: Tests
 # Nightly + PR + on demand — not on push: the upstream CI and the build bot
 # already run there, a second run per bot commit would only add noise.
 on:
-  schedule:
-    - cron: "17 4 * * *"
-  pull_request:
   workflow_dispatch:
     inputs:
       test_args:
@@ -25,6 +25,8 @@ jobs:
     uses: bvisible/neoffice-ci/.github/workflows/frappe-app-ci.yml@main
     with:
       app: webshop
+      # //// Neoffice — commera, and the builder it asks for: the three modules of webshop.webshop.multi_warehouse are names
+      # //// of commera.multi_warehouse since 23.12.2026. It sleeps on this site (no `commera_active`), as on a client's.
       install_apps: erpnext,payments,builder,commera
       test_args: ${{ inputs.test_args || '' }}
     # inherit: CI_REPORT_SECRET (deps are public bvisible forks: no read token needed)
