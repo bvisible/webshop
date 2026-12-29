@@ -546,7 +546,10 @@ frappe.ready(() => {
 		});
 		mw_apply_source_max();
 
-		$('.page_content').on('click', '.btn-add-to-cart', function(e) {
+		//// Neoffice — a link of that look is not a button: on a shop without a guest cart, "To add to cart, please log in"
+		//// is an <a href="/login">. Taken for one, it never opened the sign-in page and called the cart with no article
+		//// (neoffice-maintenance#4319). Remove when upstream gives the link another class.
+		$('.page_content').on('click', '.btn-add-to-cart:not(a)', function(e) {
 			// Prevent event propagation
 			e.preventDefault();
 			e.stopPropagation();

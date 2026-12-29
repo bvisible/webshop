@@ -1202,7 +1202,8 @@ function addCartButtonEvents() {
 // Function to initialize add to cart buttons
 function initAddToCartButtons() {
   // Select all add to cart buttons
-  const addToCartButtons = document.querySelectorAll('.btn-add-to-cart:not(.is-gift-card), .btn-add-to-cart-list:not(.go-to-cart-grid)');
+  //// Neoffice — not the links of that look: "To add to cart, please log in" leads to the sign-in page (#4319)
+  const addToCartButtons = document.querySelectorAll('.btn-add-to-cart:not(.is-gift-card):not(a), .btn-add-to-cart-list:not(.go-to-cart-grid)');
 
   // Add event listeners to each button
   addToCartButtons.forEach(button => {
