@@ -8,8 +8,8 @@
 ## What this is
 
 Webshop is the online shop of ERPNext, a Frappe app: catalogue, cart, checkout, payments, gift cards, loyalty, reseller tools, SEO, chat assistant.
-This repository (`bvisible/webshop`) is our fork of `frappe/webshop`, and it is **public**. We work on the branch `version-15`; what is pushed there
-is merged into `version-16` by a workflow. **This app is being replaced by another one, Commera: nothing new is built here** (see "Rules").
+This repository (`bvisible/webshop`) is our fork of `frappe/webshop`, and it is **public**. We work on the branch `version-16`
+(`version-15` is abandoned since 2026-12-29; what a last session still pushes there is merged into `version-16` by a workflow). **This app is being replaced by another one, Commera: nothing new is built here** (see "Rules").
 
 ## Commands
 
@@ -32,7 +32,7 @@ bench --site <site> compile-po-to-mo --app webshop && bench --site <site> clear-
 
 # The CI. Without --repo, gh answers for the upstream repository
 gh run list --repo bvisible/webshop
-gh workflow run ci.yml --repo bvisible/webshop --ref version-15
+gh workflow run tests-16.yml --repo bvisible/webshop --ref version-16
 
 # Browser tests (Playwright). `npm test`, never `npx playwright test`: npx fetches a second Playwright and every spec fails to load
 cd tests/e2e && npm install && npx playwright install chromium
@@ -43,7 +43,7 @@ npm run visual:capture  # before and after a change of template or style, then v
 - **PO files are filled in place.** Never `bench update-po-files`: it rewrites the whole file and loses entries. `webshop/locale/*.po` and `main.pot` are
   committed; a `translations/<lang>.csv` is never added, Frappe would read the PO first and ignore it.
 - **Format and lint: ruff** (110 columns, tabs, double quotes), set in `pyproject.toml` and run by `.pre-commit-config.yaml`. That file is upstream's: its
-  `no-commit-to-branch` hook refuses a commit on `version-15`, the branch we work on.
+  `no-commit-to-branch` hook refuses a commit on `version-15`.
 - **A push that only touches `css`, `js`, `md`, `html` or `csv` does not start `ci.yml`**: a change of template or script is
   not tested by the push: open the page.
 
