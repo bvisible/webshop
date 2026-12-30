@@ -8,9 +8,10 @@ on:
       - "**.md"
       - "**.html"
       - "**.csv"
-  schedule:
-    # Run everday at midnight UTC / 5:30 IST
-    - cron: "0 0 * * *"
+  # //// Neoffice — upstream also plays this every night (cron "0 0 * * *"). Removed on version-16: « Tests on Frappe 16 »
+  # //// (tests-16.yml) plays the whole suite of the app on each push, on each pull request and at night, on the apps our
+  # //// instances run. This one adds nothing to it; it stays for a pull request and for a run by hand.
+  workflow_dispatch:
 
 env:
   WEBSHOP_BRANCH: ${{ github.base_ref || github.ref_name }}
@@ -92,20 +93,40 @@ jobs:
       - name: Setup
         run: |
           pip install frappe-bench
-          bench init --frappe-branch $WEBSHOP_BRANCH --skip-redis-config-generation --skip-assets --python "$(which python)" ~/frappe-bench
+          # //// Neoffice — our frappe: the people a test acts as (frappe.tests.roles) and what holds its commits are only there.
+          bench init --frappe-path https://github.com/bvisible/frappe --frappe-branch $WEBSHOP_BRANCH --skip-redis-config-generation --skip-assets --python "$(which python)" ~/frappe-bench
           mariadb --host 127.0.0.1 --port 3306 -u root -proot -e "SET GLOBAL character_set_server = 'utf8mb4'"
           mariadb --host 127.0.0.1 --port 3306 -u root -proot -e "SET GLOBAL collation_server = 'utf8mb4_unicode_ci'"
 
       - name: Install
         working-directory: /home/runner/frappe-bench
         run: |
-          bench get-app erpnext --branch $WEBSHOP_BRANCH
-          bench get-app payments --branch $WEBSHOP_BRANCH
-          bench get-app webshop $GITHUB_WORKSPACE
+          # //// Neoffice — our forks instead of upstream's erpnext and payments, and the two apps webshop asks for since
+          # //// 23.12.2026: commera (its stocks live there) and the builder commera asks for. Without them the install died on
+          # //// « No module named 'commera' » before a single test. Only webshop's own screens are built, below.
+          bench get-app https://github.com/bvisible/erpnext --branch $WEBSHOP_BRANCH --skip-assets
+          bench get-app https://github.com/bvisible/payments --branch $WEBSHOP_BRANCH --skip-assets
+          bench get-app https://github.com/bvisible/builder --branch $WEBSHOP_BRANCH --skip-assets
+          bench get-app https://github.com/bvisible/commera --branch $WEBSHOP_BRANCH --skip-assets
+          bench get-app webshop $GITHUB_WORKSPACE --skip-assets
           bench setup requirements --dev
           bench new-site --db-root-password root --admin-password admin test_site
+          # //// Neoffice — what our tests ask of a site, as in the recipe of tests-16.yml: a sender for the mails a test queues
+          # //// (none is sent), no limit on the users nor on the jobs a long suite makes.
+          bench --site test_site set-config auto_email_id test@example.com
+          bench --site test_site set-config mail_server smtp.example.com
+          bench --site test_site set-config mail_login test@example.com
+          bench --site test_site set-config mail_password test
+          bench --site test_site set-config throttle_user_limit 100000 --parse
+          bench --site test_site set-config max_queued_jobs 1000000 --parse
+          bench --site test_site set-config allow_tests 1 --parse
           bench --site test_site install-app webshop
-          bench build
+          bench --site test_site execute frappe.tests.roles.give_the_site_the_desk_identities
+          # //// Neoffice — ERPNext 16 makes its test data for its own suite only: a company and the records, as tests-16.yml does.
+          curl -sfL --retry 3 --retry-delay 5 -o ~/erpnext_test_data.py \
+            https://raw.githubusercontent.com/bvisible/neoffice-ci/main/scripts/ci_erpnext_16_test_data.py
+          (cd sites && ../env/bin/python ~/erpnext_test_data.py test_site)
+          bench build --app webshop
         env:
           CI: 'Yes'
 
