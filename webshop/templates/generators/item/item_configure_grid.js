@@ -391,7 +391,9 @@ class ItemConfigureGrid {
 			} else if (this.selected_variant.in_stock) {
 				stockInfoHtml = `<span class="badge badge-success">{{ _("In Stock") }}</span>`;
 				if (this.selected_variant.stock_qty && this.selected_variant.stock_qty < 10) {
-					stockInfoHtml += ` <small class="text-warning">${'{{ _("Only {0} left") }}'.replace('{0}', this.selected_variant.stock_qty)}</small>`;
+					//// Neoffice — by `tojson`, not between quotes: another app's French word (« Il n'en reste que {0} ») closed the string
+					//// and no size could be chosen any more
+					stockInfoHtml += ` <small class="text-warning">${ {{ _("Only {0} left") | tojson }}.replace('{0}', this.selected_variant.stock_qty)}</small>`;
 				}
 			} else if (this.selected_variant.exists !== false) {
 				stockInfoHtml = `<span class="badge badge-secondary">{{ _("Out of Stock") }}</span>`;

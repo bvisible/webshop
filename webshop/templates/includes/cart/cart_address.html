@@ -68,18 +68,20 @@ frappe.ready(() => {
 		toggle_billing_address_section(!$check.is(':checked'));
 	});
 
+	//// Neoffice — the words of this window are written by `tojson`, never between quotes: in French « Type d'adresse » closed the
+	//// string, the whole script died and the button opened nothing.
 	$('.btn-new-address').click(() => {
 		const d = new frappe.ui.Dialog({
-			title: '{{_("New Address") }}',
+			title: {{ _("New Address") | tojson }}, //// Neoffice — tojson, as said above
 			fields: [
 				{
-					label: '{{ _("Address Title") }}',
+					label: {{ _("Address Title") | tojson }}, //// Neoffice — tojson, as said above
 					fieldname: 'address_title',
 					fieldtype: 'Data',
 					reqd: 1
 				},
 				{
-					label: '{{ _("Address Line 1") }}',
+					label: {{ _("Address Line 1") | tojson }}, //// Neoffice — tojson, as said above
 					fieldname: 'address_line1',
 					fieldtype: 'Data',
 					reqd: 1
@@ -88,28 +90,28 @@ frappe.ready(() => {
 				//// Swiss Post and our carriers expect, instead of one free line (5fd5bda299,
 				//// 2026-07-17).
 				{
-					label: '{{ _("House No.") }}',
+					label: {{ _("House No.") | tojson }}, //// Neoffice — tojson, as said above
 					fieldname: 'custom_house_number',
 					fieldtype: 'Data'
 				},
 				{
-					label: '{{ _("Address Line 2") }}',
+					label: {{ _("Address Line 2") | tojson }}, //// Neoffice — tojson, as said above
 					fieldname: 'address_line2',
 					fieldtype: 'Data'
 				},
 				{
-					label: '{{ _("City/Town") }}',
+					label: {{ _("City/Town") | tojson }}, //// Neoffice — tojson, as said above
 					fieldname: 'city',
 					fieldtype: 'Data',
 					reqd: 1
 				},
 				{
-					label: '{{ _("State") }}',
+					label: {{ _("State") | tojson }}, //// Neoffice — tojson, as said above
 					fieldname: 'state',
 					fieldtype: 'Data'
 				},
 				{
-					label: '{{ _("Country") }}',
+					label: {{ _("Country") | tojson }}, //// Neoffice — tojson, as said above
 					fieldname: 'country',
 					fieldtype: 'Link',
 					options: 'Country',
@@ -122,7 +124,7 @@ frappe.ready(() => {
 					width: "50%"
 				},
 				{
-					label: '{{ _("Address Type") }}',
+					label: {{ _("Address Type") | tojson }}, //// Neoffice — tojson, as said above
 					fieldname: 'address_type',
 					fieldtype: 'Select',
 					options: [
@@ -136,7 +138,7 @@ frappe.ready(() => {
 					default: 'Shipping'
 				},
 				{
-					label: '{{ _("Postal Code") }}',
+					label: {{ _("Postal Code") | tojson }}, //// Neoffice — tojson, as said above
 					fieldname: 'pincode',
 					//// Neoffice — the postal code is required: a shipping rule is resolved by country
 					//// AND postal code, and an address without one silently matched no rule.
@@ -146,11 +148,11 @@ frappe.ready(() => {
 				{
 					fieldname: "phone",
 					fieldtype: "Data",
-					label: '{{ _("Phone") }}',
+					label: {{ _("Phone") | tojson }}, //// Neoffice — tojson, as said above
 					reqd: 1
 				},
 			],
-			primary_action_label: '{{ _("Save") }}',
+			primary_action_label: {{ _("Save") | tojson }}, //// Neoffice — tojson, as said above
 			primary_action: (values) => {
 				frappe.call('webshop.webshop.shopping_cart.cart.add_new_address', { doc: values })
 					.then(r => {
