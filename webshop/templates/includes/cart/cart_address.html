@@ -73,6 +73,7 @@ frappe.ready(() => {
 	$('.btn-new-address').click(() => {
 		const d = new frappe.ui.Dialog({
 			title: {{ _("New Address") | tojson }}, //// Neoffice — tojson, as said above
+			size: "large", //// Neoffice — a form of ten fields takes the width of a form (design system, readme §6.18)
 			fields: [
 				{
 					label: {{ _("Address Title") | tojson }}, //// Neoffice — tojson, as said above
