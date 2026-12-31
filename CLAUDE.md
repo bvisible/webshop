@@ -9,7 +9,7 @@
 
 Webshop is the online shop of ERPNext, a Frappe app: catalogue, cart, checkout, payments, gift cards, loyalty, reseller tools, SEO, chat assistant.
 This repository (`bvisible/webshop`) is our fork of `frappe/webshop`, and it is **public**. We work on the branch `version-16`
-(`version-15` is abandoned since 2026-12-29; what a last session still pushes there is merged into `version-16` by a workflow). **This app is being replaced by another one, Commera: nothing new is built here** (see "Rules").
+(`version-15` is closed since 2026-12-31: GitHub refuses a push there). **This app is being replaced by another one, Commera: nothing new is built here** (see "Rules").
 
 ## Commands
 

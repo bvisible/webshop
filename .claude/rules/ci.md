@@ -6,11 +6,12 @@ paths:
 
 # The CI
 
-- **`ci.yml`** (upstream's Frappe and ERPNext; our payments and Commera fetched): every push to `version-15` and every pull request that touch
-  more than `css`, `js`, `md`, `html` or `csv`, Mondays at 04:00 UTC, and by hand. Its "Run Tests" step plays the
+- **`tests-16.yml`** (our forks, through `bvisible/neoffice-ci`): the suite on Frappe 16, the one that counts: each push to `version-16` that touches
+  more than `md` and translations, each pull request, each night, by hand.
+- **`ci.yml`** (upstream's Frappe and ERPNext; our payments and Commera fetched): a pull request that touches
+  more than `css`, `js`, `md`, `html` or `csv`, and by hand. Its "Run Tests" step plays the
   blocking modules one at a time and names all the red ones; "Full suite (informative)" then plays the whole app without blocking.
-- **`tests.yml`** (our forks, through `bvisible/neoffice-ci`): each night, on a pull request, by hand. **`tests-16.yml`**: the same
-  suite on Frappe 16, each night. **`carry-to-16.yml`** merges what is pushed here into `version-16`.
+- **`tests.yml`** (Frappe 15) runs by hand only and **`carry-to-16.yml`** is switched off: `version-15` is closed since 2026-12-31.
 - **`fork-markers.yml`**: every push; a change to upstream's code that stays without its `//// Neoffice` marker turns it red.
 - **`linters.yml`**: pull requests only.
 - A test module is blocking or named in `UNTRIAGED` of `ci.yml` (a backlog: never add a new file there to go green).
@@ -41,8 +42,8 @@ paths:
   PRs while the tests were green, and it had found the two defects above plus a controller
   method named `after_save`, a hook Frappe never calls. A reviewed finding carries
   `# nosemgrep: <rule id>` with the review written next to it. Replay it locally with
-  `uvx semgrep scan --config <frappe/semgrep-rules>/rules --baseline-commit origin/version-15`.
+  `uvx semgrep scan --config <frappe/semgrep-rules>/rules --baseline-commit origin/version-16`.
 
 - **`ci.yml` cannot run on a working branch by hand**: it installs the frappe branch named like
   the ref (`github.base_ref || github.ref_name`), so a `workflow_dispatch` on `seo/…` dies at
-  the install. Open a draft pull request against `version-15` instead.
+  the install. Open a draft pull request against `version-16` instead.
