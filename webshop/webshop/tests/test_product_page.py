@@ -2,6 +2,7 @@
 """The product page's context: the promises it prints and the brand it introduces."""
 
 import json
+import re
 from pathlib import Path
 from unittest.mock import patch
 
@@ -110,6 +111,23 @@ class TestProductPage(FrappeTestCase):
 		self.assertEqual(data["@type"], "BreadcrumbList")
 		self.assertEqual([element["position"] for element in data["itemListElement"]], [1, 2, 3])
 		self.assertEqual(data["itemListElement"][-1]["name"], "Trail shoe")
+
+	def test_only_the_pages_of_the_shop_stand_under_the_shop(self):
+		"""The include answers for every page of the site that prints a trail: the courses, the job openings and the
+		forms of a site were all « Home > Shop > ... » (2027-01-02)."""
+		source = (Path(__file__).resolve().parents[2] / "templates" / "includes" / "breadcrumbs.html").read_text()
+
+		def trail(**context):
+			html = frappe.render_template(source, {"title": "Our courses", "url_prefix": "", **context})
+			data = json.loads(html.split('<script type="application/ld+json">', 1)[1].rsplit("</script>", 1)[0])
+			links = re.findall(r'<a href="([^"]*)"', html)
+			self.assertEqual(len(links) + 1, len(data["itemListElement"]), "one trail, seen and read")
+			return links
+
+		self.assertEqual(trail(), ["/"])
+		self.assertEqual(trail(body_class="careers"), ["/"])
+		self.assertEqual(trail(body_class="product-page wsp-filters-drawer"), ["/", "/all-products"])
+		self.assertEqual(trail(parents=[{"route": "/all-products", "label": "Shop"}]), ["/", "/all-products"])
 
 	def test_the_product_heading_yields_the_h1_to_the_band(self):
 		"""A site chrome whose page header prints the page's title as the h1 sets

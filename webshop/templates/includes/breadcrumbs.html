@@ -6,8 +6,14 @@
 {# //// Its structured data is the JSON-LD printed below, built from the very trail the #}
 {# //// visitor sees (2026-09-24, #691): the microdata it carried came on top of a second #}
 {# //// BreadcrumbList in JSON-LD that item.html wrote from a DIFFERENT trail. #}
+{# //// 2027-01-02: this file answers for EVERY page of the site that prints a trail, and each of them stood #}
+{# //// under « Shop »: the courses, the job openings, a form. The link is written on the shop's own pages #}
+{# //// (body.product-page, see webshop_ground.scss) and under a parent that is the shop's listing. #}
 {%- if not no_breadcrumbs -%}
-{%- set crumbs = namespace(items=[]) -%}
+{%- set crumbs = namespace(items=[], in_shop="product-page" in (body_class or "").split()) -%}
+{%- for parent in parents or [] if (parent.route or "").strip("/") == "all-products" -%}
+	{%- set crumbs.in_shop = true -%}
+{%- endfor -%}
 <div class="breadcrumb-container container">
 	<nav aria-label="breadcrumb">
 		<ol class="breadcrumb">
@@ -17,11 +23,13 @@
 			</li>
 			{%- set crumbs.items = crumbs.items + [{"name": _("Home"), "item": webshop_site_url("")}] -%}
 
-			{# Shop link - always present in webshop pages #}
+			{# Shop link - always present in webshop pages, and in them only #}
+			{%- if crumbs.in_shop %}
 			<li class="breadcrumb-item">
 				<a href="/all-products">{{ _("Shop") }}</a>
 			</li>
 			{%- set crumbs.items = crumbs.items + [{"name": _("Shop"), "item": webshop_site_url("all-products")}] -%}
+			{%- endif %}
 
 			{# Additional parents (excluding Home and All Products since we already have Shop link) #}
 			{%- if parents -%}
